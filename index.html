@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desa Buniwah — Sejen Karo Liyane | Kec. Bojong, Kab. Tegal</title>
+  <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
+  <meta name="description" content="Portal Resmi Pemerintah Desa Buniwah, Kecamatan Bojong, Kabupaten Tegal. Motto: Sejen Karo Liyane. Sentra Padi dan Jeruk Keprok." />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            desa: {
+              900: '#0f3d2e',
+              700: '#1b6b50',
+              500: '#2d936c',
+              100: '#e6f4ee',
+              50:  '#f4faf7',
+            },
+            jeruk: {
+              500: '#f59e0b',
+              600: '#d97706',
+              100: '#fef3c7',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .glass-nav {
+      background: rgba(15, 61, 46, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .hero-pattern {
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 30%, rgba(45, 147, 108, 0.25), transparent 45%);
+    }
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .device-card:hover .device-ring {
+      transform: scale(1.06);
+      border-color: #f59e0b;
+    }
+
+    /* Animasi Zoom-In (Ken Burns) untuk Gambar Header */
+    @keyframes kenburnsZoom {
+      0% {
+        transform: scale(1);
+      }
+      100% {
+        transform: scale(1.13);
+      }
+    }
+
+    .animate-kenburns {
+      animation: kenburnsZoom 7.5s ease-out forwards;
+      will-change: transform;
+    }
+  </style>
+</head>
+<body class="bg-desa-50 text-slate-800 antialiased selection:bg-jeruk-500 selection:text-white">
+
+  <!-- HEADER DENGAN ZOOM-IN & FADE-IN IMAGE SLIDER -->
+  <header class="relative w-full h-[520px] md:h-[620px] overflow-hidden bg-desa-900 text-white">
+    <!-- Bar Navigasi Atas -->
+    <nav class="glass-nav fixed top-0 inset-x-0 z-30 border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <a href="#beranda" class="flex items-center gap-2.5 font-extrabold tracking-tight text-sm sm:text-base text-white">
+          <span class="w-2.5 h-2.5 rounded-full bg-jeruk-500"></span>
+          <span>DESA BUNIWAH</span>
+        </a>
+
+        <div class="hidden md:flex items-center gap-6 text-xs sm:text-sm font-semibold text-emerald-100">
+          <a href="#profil" class="hover:text-jeruk-500 transition">Profil</a>
+          <a href="#visi-misi" class="hover:text-jeruk-500 transition">Visi &amp; Misi</a>
+          <a href="#potensi" class="hover:text-jeruk-500 transition">Potensi</a>
+          <a href="#perangkat" class="hover:text-jeruk-500 transition">Perangkat</a>
+          <a href="#kalender" class="hover:text-jeruk-500 transition">Kalender</a>
+          <a href="#pbb" class="hover:text-jeruk-500 transition">Cek PBB</a>
+          <a href="#apbdesa" class="hover:text-jeruk-500 transition">APBDesa</a>
+        </div>
+
+        <button type="button" id="menu-btn" class="md:hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" aria-label="Buka Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="mobile-menu" class="hidden md:hidden px-4 pb-4 pt-2 space-y-1.5 bg-desa-900/95 border-t border-white/10 text-sm font-semibold">
+        <a href="#profil" class="block py-2 px-3 rounded-lg hover:bg-white/10">Profil Wilayah</a>
+        <a href="#visi-misi" class="block py-2 px-3 rounded-lg hover:bg-white/10">Visi &amp; Misi</a>
+        <a href="#potensi" class="block py-2 px-3 rounded-lg hover:bg-white/10">Potensi Padi &amp; Jeruk Keprok</a>
+        <a href="#perangkat" class="block py-2 px-3 rounded-lg hover:bg-white/10">Perangkat Desa</a>
+        <a href="#kalender" class="block py-2 px-3 rounded-lg hover:bg-white/10">Kalender Kegiatan</a>
+        <a href="#pbb" class="block py-2 px-3 rounded-lg hover:bg-white/10">Cek Status PBB</a>
+        <a href="#apbdesa" class="block py-2 px-3 rounded-lg hover:bg-white/10">Transparansi APBDesa</a>
+      </div>
+    </nav>
+
+    <!-- Container Gambar Slider -->
+    <div id="hero-slider" class="absolute inset-0 w-full h-full">
+      <!-- Slide 1 -->
+      <div class="hero-slide absolute inset-0 w-full h-full opacity-100 transition-opacity duration-1000 ease-in-out">
+        <img
+          src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=80"
+          alt="Hamparan persawahan hijau Desa Buniwah"
+          referrerpolicy="no-referrer"
+          class="w-full h-full object-cover animate-kenburns"
+        />
+      </div>
+
+      <!-- Slide 2 -->
+      <div class="hero-slide absolute inset-0 w-full h-full opacity-0 transition-opacity duration-1000 ease-in-out">
+        <img
+          src="https://images.unsplash.com/photo-1582979512210-99b6a53386f9?auto=format&fit=crop&w=1920&q=80"
+          alt="Hasil kebun jeruk keprok unggulan Desa Buniwah"
+          referrerpolicy="no-referrer"
+          class="w-full h-full object-cover"
+        />
+      </div>
+
+      <!-- Slide 3 -->
+      <div class="hero-slide absolute inset-0 w-full h-full opacity-0 transition-opacity duration-1000 ease-in-out">
+        <img
+          src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80"
+          alt="Pemandangan alam pegunungan sekitar Kecamatan Bojong"
+          referrerpolicy="no-referrer"
+          class="w-full h-full object-cover"
+        />
+      </div>
+    </div>
+
+    <!-- Overlay Gelap Gradasi -->
+    <div class="absolute inset-0 bg-gradient-to-t from-desa-900/90 via-slate-950/45 to-desa-900/50 pointer-events-none"></div>
+
+    <!-- Konten Teks Header -->
+    <div class="relative z-10 flex flex-col items-center justify-center h-full text-center px-4 pt-12 text-white">
+      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-jeruk-100 mb-4 backdrop-blur-xs">
+        <span class="w-2 h-2 rounded-full bg-jeruk-500 animate-ping"></span>
+        Kec. Bojong • Kab. Tegal
+      </span>
+      <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-3 drop-shadow-md">
+        Desa Buniwah <span class="font-serif italic text-jeruk-500">“Sejen Karo Liyane”</span>
+      </h1>
+      <p class="max-w-2xl text-sm sm:text-base md:text-lg text-slate-200 mb-6 drop-shadow">
+        Sentra padi produktif dan jeruk keprok khas lereng Bojong dengan pelayanan publik yang terbuka dan ramah warga.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a href="https://sirampog-pmd.github.io/surat/" class="px-6 py-3 bg-green-500 hover:bg-green-600 text-slate-950 font-extrabold text-sm rounded-full shadow-lg transition">
+          Layanan Surat Menyurat
+        </a>
+        <a href="https://sirampog-pmd.github.io/desa/aduan.html" class="px-6 py-3 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold text-sm rounded-full backdrop-blur-xs transition">
+          Kanal Aduan Desa
+        </a>
+      </div>
+    </div>
+
+    <!-- Indikator Dots -->
+    <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 flex items-center space-x-2" id="slider-dots">
+      <button type="button" aria-label="Slide 1" class="w-6 h-3 rounded-full bg-white transition-all"></button>
+      <button type="button" aria-label="Slide 2" class="w-3 h-3 rounded-full bg-white/40 transition-all"></button>
+      <button type="button" aria-label="Slide 3" class="w-3 h-3 rounded-full bg-white/40 transition-all"></button>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <!--
+  <section id="beranda" class="relative pt-20 pb-16 sm:pt-24 sm:pb-24 bg-gradient-to-br from-desa-900 via-desa-700 to-emerald-950 text-white overflow-hidden">
+    <div class="absolute inset-0 hero-pattern pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs sm:text-sm font-semibold text-jeruk-100">
+            <span class="w-2 h-2 rounded-full bg-jeruk-500 animate-ping"></span>
+            Kecamatan Bojong • Kabupaten Tegal • Jawa Tengah
+          </div>
+
+          <h2 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]">
+            Desa Buniwah,<br/>
+            <span class="font-serif italic text-jeruk-500">“Sejen Karo Liyane”</span>
+          </h2>
+
+          <p class="text-slate-200 text-base sm:text-lg max-w-2xl leading-relaxed">
+            Berbeda dalam inovasi, unggul dalam kebersamaan. Menjaga kesuburan hamparan <strong class="text-white">sawah padi</strong> dan kebun <strong class="text-jeruk-500">jeruk keprok</strong> khas lereng Bojong dengan tata kelola pemerintahan yang transparan dan melayani.
+          </p>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <a href="#potensi" class="px-6 py-3.5 rounded-full bg-jeruk-500 hover:bg-jeruk-600 text-slate-950 font-bold text-sm shadow-lg shadow-amber-950/30 transition">
+              Jelajahi Potensi Desa
+            </a>
+            <a href="#perangkat" class="px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-sm transition">
+              Lihat Perangkat Desa
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="relative rounded-3xl overflow-hidden border-2 border-white/20 shadow-2xl bg-desa-900">
+            <img
+              src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80"
+              alt="Hamparan sawah hijau Desa Buniwah"
+              referrerpolicy="no-referrer"
+              class="w-full h-72 sm:h-96 object-cover opacity-90"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-desa-900/95 via-desa-900/30 to-transparent"></div>
+            <div class="absolute bottom-5 left-5 right-5 grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20">
+                <p class="text-xs text-emerald-200 font-medium">Komoditas Utama</p>
+                <p class="text-sm sm:text-base font-bold text-white mt-0.5">Padi &amp; Jeruk Keprok</p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-jeruk-500/90 text-slate-950">
+                <p class="text-xs font-bold uppercase tracking-wider">Motto Desa</p>
+                <p class="text-sm sm:text-base font-extrabold mt-0.5">Sejen Karo Liyane</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>-->
+
+  <!-- PROFIL & STATISTIK DESA -->
+  <section id="profil" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid lg:grid-cols-12 gap-10 items-start reveal">
+      <div class="lg:col-span-6 space-y-4">
+        <span class="text-xs font-bold uppercase tracking-widest text-desa-700">Profil Wilayah</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          Harmoni Alam Sejuk Lereng Bojong &amp; Kemandirian Warga
+        </h2>
+        <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
+          Desa Buniwah berada di wilayah Kecamatan Bojong, Kabupaten Tegal, Jawa Tengah. Diberkahi iklim sejuk pegunungan dan sumber air alami yang melimpah, masyarakat Desa Buniwah menjadikan sektor pertanian pangan dan hortikultura sebagai pilar ekonomi utama.
+        </p>
+        <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
+          Semangat <strong>“Sejen Karo Liyane”</strong> (berbeda dari yang lain) diwujudkan melalui pelayanan publik desa yang cepat, pemanfaatan teknologi informasi desa, serta penguatan kelompok tani padi dan petani jeruk keprok lokal.
+        </p>
+      </div>
+
+      <div id="statistik-cards" class="lg:col-span-6 grid grid-cols-2 gap-4">
+        <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm">
+          <p data-stat-value="perangkat" class="text-3xl sm:text-4xl font-extrabold text-desa-700 counter" data-target="10">10</p>
+          <p data-stat-label="perangkat" class="text-xs sm:text-sm font-semibold text-slate-600 mt-1">Perangkat Desa Aktif</p>
+        </div>
+        <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm">
+          <p data-stat-value="penduduk" class="text-3xl sm:text-4xl font-extrabold text-jeruk-600 counter" data-target="3640">3.640</p>
+          <p data-stat-label="penduduk" class="text-xs sm:text-sm font-semibold text-slate-600 mt-1">Jiwa Penduduk Buniwah</p>
+        </div>
+        <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm">
+          <p data-stat-value="sawah_ha" class="text-3xl sm:text-4xl font-extrabold text-desa-700 counter" data-target="142">142</p>
+          <p data-stat-label="sawah_ha" class="text-xs sm:text-sm font-semibold text-slate-600 mt-1">Hektare Lahan Sawah Padi</p>
+        </div>
+        <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm">
+          <p data-stat-value="jeruk_ha" class="text-3xl sm:text-4xl font-extrabold text-jeruk-600 counter" data-target="38">38</p>
+          <p data-stat-label="jeruk_ha" class="text-xs sm:text-sm font-semibold text-slate-600 mt-1">Hektare Kebun Jeruk Keprok</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISI & MISI (DINAMIS DARI GOOGLE SHEETS) -->
+  <section id="visi-misi" class="py-16 sm:py-24 bg-desa-900 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-xs font-bold uppercase tracking-widest text-jeruk-500">Arah Pembangunan</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold mt-2">Visi &amp; Misi Desa Buniwah</h2>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-8 items-stretch">
+        <div class="lg:col-span-5 p-8 rounded-3xl bg-gradient-to-br from-jeruk-500 to-amber-600 text-slate-950 flex flex-col justify-between shadow-xl">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-slate-950/15 text-xs font-extrabold uppercase tracking-wider">Visi Desa</span>
+            <h3 id="visi-judul" class="font-serif italic text-2xl sm:text-3xl font-bold mt-4 leading-snug">
+              &ldquo;Sejen Karo Liyane&rdquo;
+            </h3>
+            <p id="visi-deskripsi" class="mt-4 text-sm sm:text-base font-medium leading-relaxed text-slate-900">
+              Terwujudnya Desa Buniwah yang Maju, Mandiri, Sejahtera, Religius, dan Berdaya Saing melalui Inovasi Pelayanan serta Penguatan Agribisnis Padi dan Jeruk Keprok.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-950/15 text-xs font-bold uppercase tracking-wider">
+            Pemerintah Desa Buniwah • Kec. Bojong
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 p-7 sm:p-8 rounded-3xl bg-white/10 border border-white/15 backdrop-blur-sm">
+          <span class="inline-block px-3 py-1 rounded-full bg-desa-500/30 text-emerald-200 text-xs font-bold uppercase tracking-wider mb-5">Misi Pembangunan</span>
+          <ul id="misi-list" class="space-y-4 text-sm sm:text-base text-slate-100">
+            <li class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg bg-desa-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">01</span>
+              <span>Menyelenggarakan tata kelola pemerintahan desa yang bersih, transparan, akuntabel, dan berbasis digital.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg bg-desa-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">02</span>
+              <span>Meningkatkan produktivitas pertanian padi berkelanjutan melalui perbaikan jaringan irigasi dan pupuk berimbang.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg bg-jeruk-500 text-slate-950 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">03</span>
+              <span>Mengembangkan sentra agrowisata dan hilirisasi buah <strong>Jeruk Keprok Buniwah</strong> sebagai ikon unggulan desa.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg bg-desa-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">04</span>
+              <span>Memperkuat kualitas SDM, kesehatan masyarakat, UMKM lokal, dan kerukunan sosial budaya warga.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- POTENSI DESA (DINAMIS DARI GOOGLE SHEETS) -->
+  <section id="potensi" class="py-16 sm:py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-jeruk-600">Komoditas Unggulan</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1">Potensi Padi &amp; Jeruk Keprok</h2>
+        </div>
+
+        <div class="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200 self-start">
+          <button type="button" data-filter="all" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-desa-700 text-white transition">Semua</button>
+          <button type="button" data-filter="padi" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">Padi</button>
+          <button type="button" data-filter="jeruk" class="filter-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">Jeruk Keprok</button>
+        </div>
+      </div>
+
+      <div id="potensi-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <article data-category="padi" class="potensi-card rounded-2xl overflow-hidden border border-slate-200 bg-desa-50/50 hover:shadow-lg transition-all">
+          <img src="https://images.unsplash.com/photo-1536657464919-892534f60d6e?auto=format&fit=crop&w=800&q=80" alt="Persawahan Padi Desa Buniwah" referrerpolicy="no-referrer" class="w-full h-48 object-cover">
+          <div class="p-5">
+            <span class="text-xs font-bold text-desa-700 uppercase">Pertanian Pangan</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-1">Hamparan Sawah Padi Produktif</h3>
+            <p class="text-sm text-slate-600 mt-1.5">Didukung aliran air pegunungan Bojong yang jernih sepanjang tahun dengan indeks pertanaman tinggi dan gabah berkualitas.</p>
+          </div>
+        </article>
+
+        <article data-category="jeruk" class="potensi-card rounded-2xl overflow-hidden border border-slate-200 bg-amber-50/40 hover:shadow-lg transition-all">
+          <img src="https://images.unsplash.com/photo-1582979512210-99b6a53386f9?auto=format&fit=crop&w=800&q=80" alt="Jeruk Keprok Desa Buniwah" referrerpolicy="no-referrer" class="w-full h-48 object-cover">
+          <div class="p-5">
+            <span class="text-xs font-bold text-jeruk-600 uppercase">Hortikultura Ikonik</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-1">Kebun Jeruk Keprok Buniwah</h3>
+            <p class="text-sm text-slate-600 mt-1.5">Jeruk keprok dengan rasa manis segar khas dataran sejuk Kabupaten Tegal, menjadi komoditas kebanggaan dan potensi petik buah.</p>
+          </div>
+        </article>
+
+        <article data-category="jeruk" class="potensi-card rounded-2xl overflow-hidden border border-slate-200 bg-desa-50/50 hover:shadow-lg transition-all">
+          <img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80" alt="Agribisnis dan UMKM Tani" referrerpolicy="no-referrer" class="w-full h-48 object-cover">
+          <div class="p-5">
+            <span class="text-xs font-bold text-desa-700 uppercase">Pemberdayaan Tani</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-1">Gapoktan &amp; Olahan Hasil Kebun</h3>
+            <p class="text-sm text-slate-600 mt-1.5">Sinergi kelompok tani dalam pembibitan jeruk keprok unggul, pascapanen beras lokal, dan pemasaran produk UMKM warga.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- STRUKTUR PERANGKAT DESA -->
+  <section id="perangkat" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+    <div class="text-center max-w-2xl mx-auto mb-12">
+      <span class="text-xs font-bold uppercase tracking-widest text-desa-700">Aparatur Pemerintah Desa</span>
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1">Struktur Perangkat Desa Buniwah</h2>
+      <p class="text-sm sm:text-base text-slate-600 mt-2">
+        Melayani masyarakat Desa Buniwah dengan integritas, keramahan, dan semangat <em>Sejen Karo Liyane</em>.
+      </p>
+    </div>
+
+    <div id="perangkat-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5"></div>
+  </section>
+
+  <!-- KALENDER KEGIATAN DESA & PERTANIAN -->
+  <section id="kalender" class="py-16 sm:py-24 bg-white border-y border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-desa-700">Agenda &amp; Musim Tanam</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1">Kalender Kegiatan Desa &amp; Pertanian</h2>
+          <p class="text-sm text-slate-600 mt-1.5">Jadwal agenda pemerintahan desa, musyawarah warga, serta musim tanam padi dan panen jeruk keprok.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200">
+            <button type="button" data-cal-filter="all" class="cal-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-desa-700 text-white transition">Semua Agenda</button>
+            <button type="button" data-cal-filter="pemerintahan" class="cal-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Desa &amp; Warga</button>
+            <button type="button" data-cal-filter="pertanian" class="cal-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Padi &amp; Jeruk</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-5 bg-desa-50 rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <button type="button" id="cal-prev" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-desa-100 text-slate-700 transition" aria-label="Bulan Sebelumnya">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <h3 id="cal-month-title" class="text-base sm:text-lg font-extrabold text-desa-900">Desember 2026</h3>
+            <button type="button" id="cal-next" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-desa-100 text-slate-700 transition" aria-label="Bulan Berikutnya">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[11px] font-bold uppercase text-slate-400 mb-2">
+            <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+          </div>
+          <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5 text-center text-sm"></div>
+
+          <div class="mt-5 pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-desa-700"></span> Pemerintahan &amp; Warga</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-jeruk-500"></span> Pertanian Padi &amp; Jeruk</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-3" id="cal-events-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CEK STATUS PBB DESA -->
+  <section id="pbb" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+    <div class="bg-gradient-to-br from-desa-900 via-desa-700 to-emerald-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl">
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-3">
+          <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-jeruk-100 text-xs font-bold uppercase tracking-wider">Transparansi Pajak Daerah</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Cek Status PBB-P2 Desa Buniwah</h2>
+          <p class="text-sm text-emerald-100 leading-relaxed">
+            Masukkan 18 digit <strong>Nomor Objek Pajak (NOP)</strong> untuk memeriksa status pembayaran SPPT PBB-P2 Anda.
+          </p>
+
+          <form id="pbb-form" class="pt-2 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                id="pbb-nop-input"
+                maxlength="24"
+                placeholder="Contoh: 33.28.040.002.015-0012.0"
+                class="flex-1 px-4 py-3 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-jeruk-500"
+              />
+              <button type="submit" class="px-6 py-3 rounded-xl bg-jeruk-500 hover:bg-jeruk-600 text-slate-950 font-extrabold text-sm transition shrink-0">
+                Cek Status
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-emerald-200">
+              <span>Contoh NOP uji coba:</span>
+              <button type="button" data-sample-nop="33.28.040.002.015-0012.0" class="sample-nop-btn underline hover:text-white font-mono">33.28.040.002.015-0012.0</button>
+              <span>•</span>
+              <button type="button" data-sample-nop="33.28.040.002.015-0048.0" class="sample-nop-btn underline hover:text-white font-mono">33.28.040.002.015-0048.0</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div id="pbb-result-card" class="bg-white text-slate-800 rounded-2xl p-6 shadow-lg border border-white/20">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Informasi SPPT PBB-P2</p>
+                <p id="pbb-res-nop" class="font-mono text-sm sm:text-base font-extrabold text-desa-900 mt-0.5">33.28.040.002.015-0012.0</p>
+              </div>
+              <span id="pbb-res-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-desa-100 text-desa-900">
+                LUNAS
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 py-4 text-sm">
+              <div>
+                <p class="text-xs text-slate-500">Nama Wajib Pajak</p>
+                <p id="pbb-res-wp" class="font-bold text-slate-900 mt-0.5">Warga Blok Sawah I</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500">Tahun Pajak</p>
+                <p id="pbb-res-tahun" class="font-bold text-slate-900 mt-0.5">2026</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500">Letak Objek Pajak</p>
+                <p class="font-semibold text-slate-700 mt-0.5">Desa Buniwah, Kec. Bojong</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500">Ketetapan PBB</p>
+                <p id="pbb-res-nominal" class="font-extrabold text-desa-700 mt-0.5">Rp 145.000</p>
+              </div>
+            </div>
+
+            <p id="pbb-res-note" class="text-xs text-slate-500 bg-desa-50 rounded-xl p-3">
+              Terima kasih telah taat membayar PBB-P2 tepat waktu untuk mendukung pembangunan Desa Buniwah.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRANSPARANSI APBDESA -->
+  <section id="apbdesa" class="py-16 sm:py-24 bg-white border-t border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-desa-700">Akuntabilitas Publik</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1">Transparansi APBDesa Buniwah</h2>
+          <p class="text-sm text-slate-600 mt-1">Ringkasan Anggaran Pendapatan dan Belanja Desa sebagai wujud tata kelola bersih.</p>
+        </div>
+
+        <div class="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200 self-start">
+          <button type="button" data-apb-year="2026" class="apb-year-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-desa-700 text-white transition">TA 2026</button>
+          <button type="button" data-apb-year="2025" class="apb-year-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">TA 2025</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5 mb-8">
+        <div class="p-6 rounded-3xl bg-desa-50 border border-desa-100">
+          <p class="text-xs font-bold uppercase tracking-wider text-desa-700">Pendapatan Desa</p>
+          <p id="apb-pendapatan" class="text-2xl sm:text-3xl font-extrabold text-desa-900 mt-2">Rp 1.850.000.000</p>
+          <p id="apb-pendapatan-ket" class="text-xs text-slate-600 mt-1.5">Dana Desa, ADD, bagi hasil pajak &amp; retribusi.</p>
+        </div>
+        <div class="p-6 rounded-3xl bg-amber-50/70 border border-amber-200/70">
+          <p class="text-xs font-bold uppercase tracking-wider text-jeruk-600">Total Belanja Desa</p>
+          <p id="apb-belanja" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">Rp 1.910.000.000</p>
+          <p id="apb-belanja-ket" class="text-xs text-slate-600 mt-1.5">Fokus pembangunan, irigasi pertanian &amp; pemberdayaan.</p>
+        </div>
+        <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Pembiayaan Netto (SiLPA)</p>
+          <p id="apb-pembiayaan" class="text-2xl sm:text-3xl font-extrabold text-desa-700 mt-2">Rp 60.000.000</p>
+          <p id="apb-pembiayaan-ket" class="text-xs text-slate-600 mt-1.5">Penutupan selisih anggaran dari SiLPA tahun sebelumnya.</p>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-8 rounded-3xl bg-desa-50/60 border border-slate-200/90 space-y-5">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Rincian Alokasi Belanja per Bidang</h3>
+        <div id="apb-bidang-list" class="space-y-4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-desa-900 text-slate-300 py-10 border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+      <div>
+        <p class="font-bold text-white">Pemerintah Desa Buniwah — Kec. Bojong, Kab. Tegal</p>
+        <p class="text-xs text-emerald-300 mt-0.5">Motto: “Sejen Karo Liyane” • Sentra Padi &amp; Jeruk Keprok</p>
+      </div>
+      <p class="text-xs text-slate-400">&copy; 2026 Pemerintah Desa Buniwah. Hak Cipta Dilindungi.</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // HEADER SLIDER: ZOOM-IN + FADE-IN
+    // =========================================================================
+    (function initHeaderSlider() {
+      const slides = document.querySelectorAll('#hero-slider .hero-slide');
+      const dots = document.querySelectorAll('#slider-dots button');
+      if (!slides.length) return;
+
+      let currentIndex = 0;
+      const intervalTime = 6000; // Pergantian slide setiap 6 detik
+      let timerId = null;
+
+      function goToSlide(index) {
+        currentIndex = (index + slides.length) % slides.length;
+
+        slides.forEach((slide, i) => {
+          const img = slide.querySelector('img');
+          const isActive = i === currentIndex;
+
+          slide.classList.toggle('opacity-100', isActive);
+          slide.classList.toggle('opacity-0', !isActive);
+
+          if (img) {
+            img.classList.remove('animate-kenburns');
+            if (isActive) {
+              void img.offsetWidth; // Reset animasi zoom-in saat slide aktif
+              img.classList.add('animate-kenburns');
+            }
+          }
+        });
+
+        dots.forEach((dot, i) => {
+          const active = i === currentIndex;
+          dot.classList.toggle('bg-white', active);
+          dot.classList.toggle('w-6', active);
+          dot.classList.toggle('bg-white/40', !active);
+          dot.classList.toggle('w-3', !active);
+        });
+      }
+
+      function startAutoplay() {
+        stopAutoplay();
+        timerId = setInterval(() => goToSlide(currentIndex + 1), intervalTime);
+      }
+
+      function stopAutoplay() {
+        if (timerId) clearInterval(timerId);
+      }
+
+      dots.forEach((dot, i) => {
+        dot.addEventListener('click', () => {
+          goToSlide(i);
+          startAutoplay();
+        });
+      });
+
+      const headerEl = document.querySelector('header');
+      if (headerEl) {
+        headerEl.addEventListener('mouseenter', stopAutoplay);
+        headerEl.addEventListener('mouseleave', startAutoplay);
+      }
+
+      startAutoplay();
+    })();
+
+    // =========================================================================
+    // KONFIGURASI GOOGLE APPS SCRIPT WEB APP
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby0-jb3FR1IuaD9erCSNCjXJDnjCOuEVzoEJUUcNvvdrbtyw9tCP96kGYMbYQr6yIz_cA/exec';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeImageUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      const matchFile = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const matchOpen = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const matchLh3 = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      const fileId = (matchLh3 && matchLh3[1]) || (matchFile && matchFile[1]) || (matchOpen && matchOpen[1]);
+      return fileId ? `https://lh3.googleusercontent.com/d/${fileId}` : raw;
+    }
+
+    async function fetchAppsScriptAll() {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('GANTI_DENGAN_URL')) {
+        return null;
+      }
+      try {
+        const sep = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${APPS_SCRIPT_URL}${sep}type=all&_=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        return json && json.ok ? json.data : null;
+      } catch (err) {
+        console.warn('Menggunakan data bawaan (Apps Script belum terhubung):', err.message);
+        return null;
+      }
+    }
+
+    // Menu Mobile (aman jika elemen belum ada)
+    const menuBtn = document.getElementById('menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (menuBtn && mobileMenu) {
+      menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+      mobileMenu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+      });
+    }
+
+    // Animasi Reveal & Counter Statistik
+    function animateCounter(el) {
+      const target = Number(el.dataset.target || 0);
+      const duration = 1200;
+      const start = performance.now();
+      function update(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.floor(eased * target).toLocaleString('id-ID');
+        if (progress < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          entry.target.querySelectorAll('.counter').forEach(c => {
+            if (!c.dataset.done) {
+              c.dataset.done = 'true';
+              animateCounter(c);
+            }
+          });
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // Filter Potensi Desa
+    function bindPotensiFilters() {
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const potensiCards = document.querySelectorAll('.potensi-card');
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const filter = btn.dataset.filter;
+          filterBtns.forEach(b => {
+            b.classList.remove('bg-desa-700', 'text-white', 'font-bold');
+            b.classList.add('text-slate-600', 'font-semibold');
+          });
+          btn.classList.add('bg-desa-700', 'text-white', 'font-bold');
+          btn.classList.remove('text-slate-600', 'font-semibold');
+
+          potensiCards.forEach(card => {
+            const match = filter === 'all' || card.dataset.category === filter;
+            card.classList.toggle('hidden', !match);
+          });
+        });
+      });
+    }
+    bindPotensiFilters();
+
+    function applyStatistikData(rows) {
+      if (!Array.isArray(rows) || !rows.length) return;
+      rows.forEach((row) => {
+        const key = String(row.kunci || '').trim().toLowerCase();
+        const num = Number(String(row.nilai || '').replace(/[^\d]/g, ''));
+        const valEl = document.querySelector(`[data-stat-value="${key}"]`);
+        const lblEl = document.querySelector(`[data-stat-label="${key}"]`);
+        if (valEl && !Number.isNaN(num)) {
+          valEl.dataset.target = String(num);
+          valEl.textContent = num.toLocaleString('id-ID');
+        }
+        if (lblEl && row.label) lblEl.textContent = row.label;
+      });
+    }
+
+    function applyVisiMisiData(rows) {
+      if (!Array.isArray(rows) || !rows.length) return;
+      const visiRow = rows.find((r) => String(r.tipe || '').toLowerCase() === 'visi');
+      const misiRows = rows.filter((r) => String(r.tipe || '').toLowerCase() === 'misi');
+
+      if (visiRow) {
+        const elJudul = document.getElementById('visi-judul');
+        const elDesc = document.getElementById('visi-deskripsi');
+        if (elJudul && visiRow.judul) elJudul.innerHTML = `&ldquo;${escapeHtml(visiRow.judul)}&rdquo;`;
+        if (elDesc && visiRow.deskripsi) elDesc.textContent = visiRow.deskripsi;
+      }
+
+      const misiList = document.getElementById('misi-list');
+      if (misiList && misiRows.length) {
+        misiList.innerHTML = misiRows.map((m, i) => {
+          const no = escapeHtml(m.nomor || String(i + 1).padStart(2, '0'));
+          const text = escapeHtml(m.deskripsi || m.judul);
+          return `
+            <li class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-lg bg-desa-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${no}</span>
+              <span>${text}</span>
+            </li>
+          `;
+        }).join('');
+      }
+    }
+
+    function applyPotensiData(rows) {
+      if (!Array.isArray(rows) || !rows.length) return;
+      const grid = document.getElementById('potensi-grid');
+      if (!grid) return;
+
+      grid.innerHTML = rows.map((p) => {
+        const kat = String(p.kategori || 'padi').toLowerCase();
+        const badgeColor = kat === 'jeruk' ? 'text-jeruk-600' : 'text-desa-700';
+        const cardBg = kat === 'jeruk' ? 'bg-amber-50/40' : 'bg-desa-50/50';
+        const imgUrl = normalizeImageUrl(p.foto) || 'https://images.unsplash.com/photo-1536657464919-892534f60d6e?auto=format&fit=crop&w=800&q=80';
+        return `
+          <article data-category="${escapeHtml(kat)}" class="potensi-card rounded-2xl overflow-hidden border border-slate-200 ${cardBg} hover:shadow-lg transition-all">
+            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.judul)}" referrerpolicy="no-referrer" class="w-full h-48 object-cover">
+            <div class="p-5">
+              <span class="text-xs font-bold ${badgeColor} uppercase">${escapeHtml(p.label_kategori || kat)}</span>
+              <h3 class="text-lg font-bold text-slate-900 mt-1">${escapeHtml(p.judul)}</h3>
+              <p class="text-sm text-slate-600 mt-1.5">${escapeHtml(p.deskripsi)}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+      bindPotensiFilters();
+    }
+
+    // Perangkat Desa
+    const defaultPerangkatDesa = [
+      { no: '01', jabatan: 'Kepala Desa Buniwah', nama: 'Kepala Desa', kategori: 'Pimpinan Desa', inisial: 'KD', foto: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80', utama: true },
+      { no: '02', jabatan: 'Sekretaris Desa', nama: 'Sekretaris Desa', kategori: 'Sekretariat', inisial: 'SD', foto: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '03', jabatan: 'Kaur Tata Usaha & Umum', nama: 'Kaur TU & Umum', kategori: 'Sekretariat', inisial: 'TU', foto: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '04', jabatan: 'Kaur Keuangan', nama: 'Kaur Keuangan', kategori: 'Sekretariat', inisial: 'KU', foto: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '05', jabatan: 'Kaur Perencanaan', nama: 'Kaur Perencanaan', kategori: 'Sekretariat', inisial: 'PR', foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '06', jabatan: 'Kasi Pemerintahan', nama: 'Kasi Pemerintahan', kategori: 'Pelaksana Teknis', inisial: 'PM', foto: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '07', jabatan: 'Kasi Kesejahteraan', nama: 'Kasi Kesejahteraan', kategori: 'Pelaksana Teknis', inisial: 'KS', foto: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '08', jabatan: 'Kasi Pelayanan', nama: 'Kasi Pelayanan', kategori: 'Pelaksana Teknis', inisial: 'PL', foto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '09', jabatan: 'Kepala Dusun I', nama: 'Kadus Wilayah I', kategori: 'Kewilayahan', inisial: 'D1', foto: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80', utama: false },
+      { no: '10', jabatan: 'Kepala Dusun II', nama: 'Kadus Wilayah II', kategori: 'Kewilayahan', inisial: 'D2', foto: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80', utama: false },
+    ];
+
+    function renderPerangkatDesa(list) {
+      const grid = document.getElementById('perangkat-grid');
+      if (!grid) return;
+
+      grid.innerHTML = list.map((p) => {
+        const isUtama = Boolean(p.utama);
+        const imgUrl = normalizeImageUrl(p.foto);
+        const inisial = escapeHtml(p.inisial || 'DB');
+        const fotoHtml = imgUrl
+          ? `<img
+               src="${escapeHtml(imgUrl)}"
+               alt="${escapeHtml(p.jabatan)}"
+               referrerpolicy="no-referrer"
+               loading="lazy"
+               onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+               class="w-full h-full object-cover"
+             />
+             <span class="hidden font-extrabold text-lg text-desa-900">${inisial}</span>`
+          : `<span class="font-extrabold text-lg text-desa-900">${inisial}</span>`;
+
+        return `
+          <div class="device-card group relative rounded-3xl p-5 text-center transition-all duration-300 hover:-translate-y-1.5 ${
+            isUtama
+              ? 'bg-gradient-to-b from-desa-900 to-desa-700 text-white shadow-xl ring-2 ring-jeruk-500'
+              : 'bg-white border border-slate-200/90 text-slate-800 shadow-sm hover:shadow-md'
+          }">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-3">
+              <span class="px-2.5 py-0.5 rounded-full ${isUtama ? 'bg-jeruk-500 text-slate-950' : 'bg-desa-100 text-desa-900'}">
+                #${escapeHtml(p.no)}
+              </span>
+              <span class="${isUtama ? 'text-emerald-200' : 'text-slate-400'}">${escapeHtml(p.kategori)}</span>
+            </div>
+
+            <div class="device-ring w-20 h-20 mx-auto rounded-full p-1 border-2 ${isUtama ? 'border-jeruk-500' : 'border-desa-500/40'} transition-transform duration-300">
+              <div class="w-full h-full rounded-full overflow-hidden bg-desa-100 flex items-center justify-center">
+                ${fotoHtml}
+              </div>
+            </div>
+
+            <h3 class="mt-4 font-extrabold text-base leading-snug ${isUtama ? 'text-white' : 'text-slate-900'}">
+              ${escapeHtml(p.jabatan)}
+            </h3>
+            <p class="text-xs mt-1 font-medium ${isUtama ? 'text-jeruk-100' : 'text-slate-500'}">
+              ${escapeHtml(p.nama)}
+            </p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderPerangkatDesa(defaultPerangkatDesa);
+
+    // Kalender Kegiatan
+    let agendaDesa = [
+      { tanggal: '2026-12-05', kategori: 'pertanian', labelKategori: 'Padi & Irigasi', judul: 'Gotong Royong Pembersihan Saluran Irigasi Sawah Blok Lor', lokasi: 'Persawahan Blok Lor Desa Buniwah', koordinator: 'Gapoktan & Kadus I', deskripsi: 'Normalisasi saluran irigasi jelang musim tanam rendeng agar distribusi air sawah padi merata.' },
+      { tanggal: '2026-12-12', kategori: 'pemerintahan', labelKategori: 'Desa & Warga', judul: 'Musyawarah Desa Penetapan RKPDes Tahun Anggaran 2027', lokasi: 'Balai Desa Buniwah', koordinator: 'Kepala Desa & BPD', deskripsi: 'Forum penyelarasan usulan pembangunan infrastruktur desa, ketahanan pangan, dan pemberdayaan UMKM.' },
+      { tanggal: '2026-12-18', kategori: 'pertanian', labelKategori: 'Jeruk Keprok', judul: 'Sekolah Lapang Pemangkasan & Pemupukan Jeruk Keprok', lokasi: 'Kebun Jeruk Keprok Dusun II', koordinator: 'Kasi Kesejahteraan & PPL', deskripsi: 'Pendampingan teknis perawatan tajuk dan pengendalian hama untuk meningkatkan kualitas buah jeruk keprok Buniwah.' },
+      { tanggal: '2026-12-24', kategori: 'pemerintahan', labelKategori: 'Desa & Warga', judul: 'Posyandu Balita, Lansia & Pemeriksaan Kesehatan Gratis', lokasi: 'Pendopo Balai Desa Buniwah', koordinator: 'Kasi Pelayanan & Kader PKK', deskripsi: 'Layanan penimbangan balita, pemberian makanan tambahan bergizi, serta cek tekanan darah lansia.' },
+      { tanggal: '2027-01-10', kategori: 'pertanian', labelKategori: 'Padi & Jeruk', judul: 'Gerakan Tanam Padi Serentak & Distribusi Bibit Jeruk Unggul', lokasi: 'Lahan Demplot Desa Buniwah', koordinator: 'Pemerintah Desa & Gapoktan', deskripsi: 'Pencanangan tanam serentak varietas padi unggul tahan hama sekaligus peremajaan kebun jeruk keprok warga.' }
+    ];
+
+    let activeCalDate = new Date(2026, 11, 1);
+    let activeCalFilter = 'all';
+
+    const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function formatTanggalIndo(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return `${d} ${namaBulan[m - 1]} ${y}`;
+    }
+
+    function renderKalender() {
+      const year = activeCalDate.getFullYear();
+      const month = activeCalDate.getMonth();
+      document.getElementById('cal-month-title').textContent = `${namaBulan[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById('cal-days-grid');
+
+      const filteredEvents = agendaDesa.filter(ev => activeCalFilter === 'all' || ev.kategori === activeCalFilter);
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="h-9"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayEvents = filteredEvents.filter(ev => ev.tanggal === iso);
+        const hasEvent = dayEvents.length > 0;
+        const isPertanian = dayEvents.some(ev => ev.kategori === 'pertanian');
+
+        html += `
+          <button
+            type="button"
+            data-date="${iso}"
+            class="cal-day-btn h-9 rounded-xl font-semibold flex flex-col items-center justify-center transition ${
+              hasEvent
+                ? (isPertanian ? 'bg-jeruk-500 text-slate-950 font-extrabold shadow-xs' : 'bg-desa-700 text-white font-extrabold shadow-xs')
+                : 'bg-white text-slate-700 hover:bg-desa-100 border border-slate-200/70'
+            }"
+            title="${hasEvent ? escapeHtml(dayEvents[0].judul) : iso}"
+          >
+            <span class="leading-none text-xs">${d}</span>
+            ${hasEvent ? `<span class="w-1 h-1 rounded-full mt-0.5 ${isPertanian ? 'bg-slate-950' : 'bg-jeruk-500'}"></span>` : ''}
+          </button>
+        `;
+      }
+      grid.innerHTML = html;
+
+      grid.querySelectorAll('.cal-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ev = filteredEvents.find(item => item.tanggal === btn.dataset.date);
+          if (ev) {
+            Swal.fire({
+              title: ev.judul,
+              html: `
+                <div class="text-left text-sm space-y-2 mt-2">
+                  <p><strong>Tanggal:</strong> ${formatTanggalIndo(ev.tanggal)}</p>
+                  <p><strong>Kategori:</strong> ${escapeHtml(ev.labelKategori)}</p>
+                  <p><strong>Lokasi:</strong> ${escapeHtml(ev.lokasi)}</p>
+                  <p><strong>Koordinator:</strong> ${escapeHtml(ev.koordinator)}</p>
+                  <p class="pt-2 text-slate-600">${escapeHtml(ev.deskripsi)}</p>
+                </div>
+              `,
+              confirmButtonText: 'Tutup',
+              confirmButtonColor: '#1b6b50'
+            });
+          }
+        });
+      });
+
+      const listEl = document.getElementById('cal-events-list');
+      if (!filteredEvents.length) {
+        listEl.innerHTML = `<div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-500">Belum ada agenda pada kategori ini.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filteredEvents.map(ev => {
+        const isPertanian = ev.kategori === 'pertanian';
+        return `
+          <div class="p-5 rounded-2xl border border-slate-200/90 bg-white hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isPertanian ? 'bg-jeruk-100 text-jeruk-600' : 'bg-desa-100 text-desa-900'}">
+                  ${escapeHtml(ev.labelKategori)}
+                </span>
+                <span class="text-xs font-bold text-slate-500">${formatTanggalIndo(ev.tanggal)}</span>
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-base">${escapeHtml(ev.judul)}</h3>
+              <p class="text-xs text-slate-500">Lokasi: <strong class="text-slate-700">${escapeHtml(ev.lokasi)}</strong> • Koordinator: ${escapeHtml(ev.koordinator)}</p>
+            </div>
+            <button
+              type="button"
+              onclick="detailAgenda('${escapeHtml(ev.tanggal)}')"
+              class="px-4 py-2 rounded-xl bg-desa-50 hover:bg-desa-700 hover:text-white text-desa-900 text-xs font-bold border border-desa-100 transition shrink-0 self-start sm:self-center"
+            >
+              Detail
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.detailAgenda = function(tanggal) {
+      const ev = agendaDesa.find(item => item.tanggal === tanggal);
+      if (!ev) return;
+      Swal.fire({
+        title: ev.judul,
+        html: `
+          <div class="text-left text-sm space-y-2 mt-2">
+            <p><strong>Tanggal:</strong> ${formatTanggalIndo(ev.tanggal)}</p>
+            <p><strong>Kategori:</strong> ${escapeHtml(ev.labelKategori)}</p>
+            <p><strong>Lokasi:</strong> ${escapeHtml(ev.lokasi)}</p>
+            <p><strong>Koordinator:</strong> ${escapeHtml(ev.koordinator)}</p>
+            <p class="pt-2 text-slate-600">${escapeHtml(ev.deskripsi)}</p>
+          </div>
+        `,
+        confirmButtonText: 'Tutup',
+        confirmButtonColor: '#1b6b50'
+      });
+    };
+
+    document.getElementById('cal-prev').addEventListener('click', () => {
+      activeCalDate = new Date(activeCalDate.getFullYear(), activeCalDate.getMonth() - 1, 1);
+      renderKalender();
+    });
+    document.getElementById('cal-next').addEventListener('click', () => {
+      activeCalDate = new Date(activeCalDate.getFullYear(), activeCalDate.getMonth() + 1, 1);
+      renderKalender();
+    });
+
+    document.querySelectorAll('.cal-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeCalFilter = btn.dataset.calFilter;
+        document.querySelectorAll('.cal-filter-btn').forEach(b => {
+          b.classList.remove('bg-desa-700', 'text-white', 'font-bold');
+          b.classList.add('text-slate-600', 'font-semibold');
+        });
+        btn.classList.add('bg-desa-700', 'text-white', 'font-bold');
+        btn.classList.remove('text-slate-600', 'font-semibold');
+        renderKalender();
+      });
+    });
+
+    renderKalender();
+
+    // Cek Status PBB
+    let dataPBB = {
+      '332804000201500120': { nop: '33.28.040.002.015-0012.0', wp: 'Warga Blok Sawah I', tahun: '2026', nominal: 'Rp 145.000', status: 'LUNAS' },
+      '332804000201500480': { nop: '33.28.040.002.015-0048.0', wp: 'Warga Kebun Jeruk II', tahun: '2026', nominal: 'Rp 210.000', status: 'BELUM LUNAS' }
+    };
+
+    function tampilkanHasilPBB(record) {
+      document.getElementById('pbb-res-nop').textContent = record.nop;
+      document.getElementById('pbb-res-wp').textContent = record.wp;
+      document.getElementById('pbb-res-tahun').textContent = record.tahun;
+      document.getElementById('pbb-res-nominal').textContent = record.nominal;
+
+      const badge = document.getElementById('pbb-res-badge');
+      const note = document.getElementById('pbb-res-note');
+      const isLunas = String(record.status || '').toUpperCase() === 'LUNAS';
+
+      badge.textContent = isLunas ? 'LUNAS' : 'BELUM LUNAS';
+      badge.className = isLunas
+        ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-desa-100 text-desa-900'
+        : 'px-3 py-1 rounded-full text-xs font-extrabold bg-jeruk-100 text-jeruk-600';
+
+      note.textContent = isLunas
+        ? 'Terima kasih telah taat membayar PBB-P2 tepat waktu untuk mendukung pembangunan Desa Buniwah.'
+        : 'Pembayaran SPPT PBB-P2 dapat dilakukan melalui kolektor dusun atau kanal pembayaran resmi Bank Jateng / QRIS.';
+    }
+
+    document.querySelectorAll('.sample-nop-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nop = btn.dataset.sampleNop;
+        document.getElementById('pbb-nop-input').value = nop;
+        const clean = nop.replace(/\D/g, '');
+        if (dataPBB[clean]) tampilkanHasilPBB(dataPBB[clean]);
+      });
+    });
+
+    document.getElementById('pbb-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('pbb-nop-input').value.trim();
+      const clean = raw.replace(/\D/g, '');
+      if (clean.length < 10) {
+        Swal.fire({ icon: 'warning', title: 'Format NOP Belum Lengkap', text: 'Silakan masukkan 18 digit Nomor Objek Pajak (NOP) Anda.', confirmButtonColor: '#1b6b50' });
+        return;
+      }
+      const found = dataPBB[clean];
+      if (!found) {
+        Swal.fire({ icon: 'info', title: 'NOP Tidak Ditemukan', text: 'Nomor Objek Pajak belum terdaftar pada database tahun berjalan.', confirmButtonColor: '#1b6b50' });
+        return;
+      }
+      tampilkanHasilPBB(found);
+    });
+
+    // Transparansi APBDesa
+    let dataAPBDesa = {
+      '2026': {
+        pendapatan: 'Rp 1.850.000.000',
+        pendapatanKet: 'Dana Desa, ADD, bagi hasil pajak & retribusi.',
+        belanja: 'Rp 1.910.000.000',
+        belanjaKet: 'Fokus pembangunan, irigasi pertanian & pemberdayaan.',
+        pembiayaan: 'Rp 60.000.000',
+        pembiayaanKet: 'Penutupan selisih anggaran dari SiLPA tahun sebelumnya.',
+        bidang: [
+          { nama: 'Pelaksanaan Pembangunan Desa (Jalan Usaha Tani & Irigasi)', persen: 42, nominal: 'Rp 802.200.000', warna: 'bg-desa-700' },
+          { nama: 'Penyelenggaraan Pemerintahan Desa & Layanan Digital', persen: 30, nominal: 'Rp 573.000.000', warna: 'bg-desa-500' },
+          { nama: 'Pemberdayaan Masyarakat (Gapoktan Padi & Jeruk Keprok)', persen: 16, nominal: 'Rp 305.600.000', warna: 'bg-jeruk-500' },
+          { nama: 'Pembinaan Kemasyarakatan & Penanggulangan Bencana', persen: 12, nominal: 'Rp 229.200.000', warna: 'bg-emerald-400' }
+        ]
+      },
+      '2025': {
+        pendapatan: 'Rp 1.760.000.000',
+        pendapatanKet: 'Realisasi pendapatan desa TA 2025 tercapai 100%.',
+        belanja: 'Rp 1.700.000.000',
+        belanjaKet: 'Realisasi pembangunan sarana air bersih dan jalan desa.',
+        pembiayaan: 'Rp 60.000.000',
+        pembiayaanKet: 'Menjadi SiLPA untuk mendukung anggaran TA 2026.',
+        bidang: [
+          { nama: 'Pelaksanaan Pembangunan Desa', persen: 44, nominal: 'Rp 748.000.000', warna: 'bg-desa-700' },
+          { nama: 'Penyelenggaraan Pemerintahan Desa', persen: 31, nominal: 'Rp 527.000.000', warna: 'bg-desa-500' },
+          { nama: 'Pemberdayaan Masyarakat & UMKM', persen: 15, nominal: 'Rp 255.000.000', warna: 'bg-jeruk-500' },
+          { nama: 'Pembinaan Kemasyarakatan & Darurat Desa', persen: 10, nominal: 'Rp 170.000.000', warna: 'bg-emerald-400' }
+        ]
+      }
+    };
+
+    function renderAPBDesa(tahun) {
+      const info = dataAPBDesa[tahun] || dataAPBDesa[Object.keys(dataAPBDesa)[0]];
+      if (!info) return;
+      document.getElementById('apb-pendapatan').textContent = info.pendapatan;
+      document.getElementById('apb-pendapatan-ket').textContent = info.pendapatanKet;
+      document.getElementById('apb-belanja').textContent = info.belanja;
+      document.getElementById('apb-belanja-ket').textContent = info.belanjaKet;
+      document.getElementById('apb-pembiayaan').textContent = info.pembiayaan;
+      document.getElementById('apb-pembiayaan-ket').textContent = info.pembiayaanKet;
+
+      document.getElementById('apb-bidang-list').innerHTML = info.bidang.map(b => `
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold mb-1.5">
+            <span class="text-slate-800">${escapeHtml(b.nama)}</span>
+            <span class="text-desa-900">${escapeHtml(b.nominal)} <span class="text-slate-400 font-semibold">(${b.persen}%)</span></span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
+            <div class="h-full rounded-full ${escapeHtml(b.warna)}" style="width: ${b.persen}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.apb-year-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.apb-year-btn').forEach(b => {
+          b.classList.remove('bg-desa-700', 'text-white', 'font-bold');
+          b.classList.add('text-slate-600', 'font-semibold');
+        });
+        btn.classList.add('bg-desa-700', 'text-white', 'font-bold');
+        btn.classList.remove('text-slate-600', 'font-semibold');
+        renderAPBDesa(btn.dataset.apbYear);
+      });
+    });
+
+    renderAPBDesa('2026');
+
+    // Sinkronisasi Semua Data dari Google Apps Script
+    async function initDynamicSheetsData() {
+      const sheetData = await fetchAppsScriptAll();
+      if (!sheetData) return;
+
+      if (Array.isArray(sheetData.statistik) && sheetData.statistik.length) {
+        applyStatistikData(sheetData.statistik);
+      }
+
+      if (Array.isArray(sheetData.visi_misi) && sheetData.visi_misi.length) {
+        applyVisiMisiData(sheetData.visi_misi);
+      }
+
+      if (Array.isArray(sheetData.potensi) && sheetData.potensi.length) {
+        applyPotensiData(sheetData.potensi);
+      }
+
+      if (Array.isArray(sheetData.perangkat) && sheetData.perangkat.length) {
+        const mappedPerangkat = sheetData.perangkat
+          .map((r, i) => ({
+            no: String(r.urutan || i + 1).padStart(2, '0'),
+            jabatan: r.jabatan || '',
+            nama: r.nama || '',
+            kategori: r.kategori || 'Perangkat Desa',
+            inisial: r.inisial || 'DB',
+            foto: r.foto || '',
+            utama: String(r.utama || '').toLowerCase() === 'true'
+          }))
+          .sort((a, b) => Number(a.no) - Number(b.no));
+        renderPerangkatDesa(mappedPerangkat);
+      }
+
+      if (Array.isArray(sheetData.kalender) && sheetData.kalender.length) {
+        agendaDesa = sheetData.kalender.map((r) => ({
+          tanggal: (r.tanggal || '').slice(0, 10),
+          kategori: (r.kategori || 'pemerintahan').toLowerCase(),
+          labelKategori: r.label_kategori || r.kategori || 'Desa & Warga',
+          judul: r.judul || '',
+          lokasi: r.lokasi || 'Desa Buniwah',
+          koordinator: r.koordinator || 'Pemerintah Desa',
+          deskripsi: r.deskripsi || ''
+        }));
+        renderKalender();
+      }
+
+      if (Array.isArray(sheetData.pbb) && sheetData.pbb.length) {
+        const nextPBB = {};
+        sheetData.pbb.forEach((r) => {
+          const clean = String(r.nop || '').replace(/\D/g, '');
+          if (clean) {
+            nextPBB[clean] = {
+              nop: r.nop,
+              wp: r.wp || 'Wajib Pajak Desa Buniwah',
+              tahun: r.tahun || '2026',
+              nominal: r.nominal || 'Rp 0',
+              status: (r.status || 'BELUM LUNAS').toUpperCase()
+            };
+          }
+        });
+        if (Object.keys(nextPBB).length) {
+          dataPBB = nextPBB;
+          const firstKey = Object.keys(dataPBB)[0];
+          tampilkanHasilPBB(dataPBB[firstKey]);
+        }
+      }
+
+      if (Array.isArray(sheetData.apbdesa) && sheetData.apbdesa.length) {
+        const grouped = {};
+        sheetData.apbdesa.forEach((r) => {
+          const yr = String(r.tahun || '2026').trim();
+          if (!grouped[yr]) {
+            grouped[yr] = {
+              pendapatan: r.pendapatan || 'Rp 0',
+              pendapatanKet: r.pendapatan_ket || '',
+              belanja: r.belanja || 'Rp 0',
+              belanjaKet: r.belanja_ket || '',
+              pembiayaan: r.pembiayaan || 'Rp 0',
+              pembiayaanKet: r.pembiayaan_ket || '',
+              bidang: []
+            };
+          }
+          if (r.bidang_nama) {
+            grouped[yr].bidang.push({
+              nama: r.bidang_nama,
+              persen: Number(r.persen || 0),
+              nominal: r.nominal || 'Rp 0',
+              warna: r.warna || 'bg-desa-700'
+            });
+          }
+        });
+        if (Object.keys(grouped).length) {
+          dataAPBDesa = grouped;
+          const activeBtn = document.querySelector('.apb-year-btn.bg-desa-700');
+          const targetYear = activeBtn ? activeBtn.dataset.apbYear : Object.keys(grouped)[0];
+          renderAPBDesa(dataAPBDesa[targetYear] ? targetYear : Object.keys(grouped)[0]);
+        }
+      }
+    }
+
+    initDynamicSheetsData();
+  </script>
+
+</body>
+</html>
