@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Desa Buniwah</title>
+  <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            desa: {
+              900: '#0f3d2e',
+              700: '#1b6b50',
+              500: '#2d936c',
+              100: '#e6f4ee',
+              50:  '#f4faf7'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes indeterminateBar {
+      0%   { transform: translateX(-100%) scaleX(0.35); }
+      50%  { transform: translateX(40%) scaleX(0.6); }
+      100% { transform: translateX(220%) scaleX(0.35); }
+    }
+    .progress-bar-indeterminate {
+      animation: indeterminateBar 1.35s infinite ease-in-out;
+      transform-origin: left center;
+    }
+  </style>
+</head>
+<body class="bg-desa-50 text-slate-800 antialiased">
+
+  <!-- Bar Progres Global -->
+  <div id="top-progress-wrapper" class="fixed top-0 inset-x-0 z-50 h-1 bg-desa-100 hidden overflow-hidden">
+    <div class="h-full w-1/2 bg-gradient-to-r from-desa-700 via-emerald-400 to-desa-500 progress-bar-indeterminate"></div>
+  </div>
+
+  <!-- Gerbang Login Admin -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-desa-900 via-desa-700 to-indigo-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-7 sm:p-8 space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-desa-700 text-white font-extrabold flex items-center justify-center mx-auto shadow">DB</div>
+        <h1 class="text-2xl font-extrabold text-slate-900">Admin Desa Buniwah</h1>
+        <p class="text-xs text-slate-500">Kelola data dinamis Google Sheets &amp; Google Drive</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="admin-pin-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">PIN Admin</label>
+          <input
+            id="admin-pin-input"
+            type="password"
+            required
+            placeholder="Masukkan PIN admin (default: 123456)"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-desa-700 text-sm"
+          />
+        </div>
+        <button id="login-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-desa-700 hover:bg-desa-900 text-white font-bold text-sm transition shadow flex items-center justify-center gap-2">
+          <span>Masuk ke Panel Admin</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard Admin -->
+  <div id="admin-app" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-desa-700 text-white font-extrabold flex items-center justify-center text-sm">DB</span>
+          <div>
+            <p class="font-extrabold text-desa-900 text-sm sm:text-base leading-none">Panel Admin Desa Buniwah</p>
+            <p id="sync-status-text" class="text-[11px] text-slate-500 mt-0.5">Terhubung ke Google Sheets</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a href="index.html" target="_blank" class="px-3.5 py-2 rounded-xl bg-desa-100 hover:bg-desa-500 hover:text-white text-desa-900 text-xs font-bold transition">
+            Lihat Website
+          </a>
+          <button type="button" id="btn-refresh-all" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5">
+            <span>Muat Ulang</span>
+          </button>
+          <button type="button" id="btn-logout" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 space-y-6">
+      <!-- Navigasi Tab Data -->
+      <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs" id="admin-tabs">
+        <button type="button" data-tab="statistik" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-desa-700 text-white">Statistik</button>
+        <button type="button" data-tab="visimisi" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100">Visi &amp; Misi</button>
+        <button type="button" data-tab="potensi" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100">Potensi Desa</button>
+        <button type="button" data-tab="perangkat" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100">10 Perangkat</button>
+        <button type="button" data-tab="kalender" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100">Kalender</button>
+        <button type="button" data-tab="pbb" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100">Status PBB</button>
+        <button type="button" data-tab="apbdesa" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100">APBDesa</button>
+      </div>
+
+      <!-- TAB 1: STATISTIK -->
+      <section id="panel-statistik" class="admin-panel bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Kelola Statistik Desa</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Perbarui angka utama di bagian profil/statistik halaman depan.</p>
+        </div>
+
+        <form id="form-statistik" class="grid sm:grid-cols-3 gap-4 items-end bg-desa-50/60 p-4 rounded-2xl border border-slate-200/80">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kunci Statistik</label>
+            <select id="stat-kunci" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="perangkat">perangkat (Jumlah Perangkat)</option>
+              <option value="penduduk">penduduk (Jiwa Penduduk)</option>
+              <option value="sawah_ha">sawah_ha (Hektare Sawah Padi)</option>
+              <option value="jeruk_ha">jeruk_ha (Hektare Kebun Jeruk)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nilai Angka</label>
+            <input id="stat-nilai" type="number" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" placeholder="Contoh: 3640" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Label Keterangan</label>
+            <input id="stat-label" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" placeholder="Jiwa Penduduk Buniwah" />
+          </div>
+          <div class="sm:col-span-3 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 text-white text-sm font-bold transition">
+              Simpan Statistik
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-4">Kunci</th>
+                <th class="py-3 px-4">Nilai</th>
+                <th class="py-3 px-4">Label</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-statistik" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: VISI & MISI -->
+      <section id="panel-visimisi" class="admin-panel hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Kelola Visi &amp; Misi Desa</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Atur visi utama dan poin-poin misi Desa Buniwah.</p>
+          </div>
+          <button type="button" id="btn-reset-vm" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+            Bersihkan Form
+          </button>
+        </div>
+
+        <form id="form-vm" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-desa-50/60 p-4 rounded-2xl border border-slate-200/80">
+          <input type="hidden" id="vm-row" />
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipe</label>
+            <select id="vm-tipe" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="visi">visi (Visi Utama)</option>
+              <option value="misi">misi (Poin Misi)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Urut</label>
+            <input id="vm-nomor" type="text" placeholder="01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul / Tagline</label>
+            <input id="vm-judul" type="text" required placeholder="Sejen Karo Liyane atau Judul Misi" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi</label>
+            <textarea id="vm-deskripsi" rows="2" required placeholder="Uraian visi atau langkah misi..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 text-white text-sm font-bold transition">
+              Simpan Visi / Misi
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-4">Tipe</th>
+                <th class="py-3 px-4">No</th>
+                <th class="py-3 px-4">Judul</th>
+                <th class="py-3 px-4">Deskripsi</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-vm" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: POTENSI DESA -->
+      <section id="panel-potensi" class="admin-panel hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Kelola Potensi Padi &amp; Jeruk Keprok</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Tambah, edit, atau hapus kartu potensi desa lengkap dengan unggah foto ke Google Drive.</p>
+          </div>
+          <button type="button" id="btn-reset-potensi" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+            Bersihkan Form
+          </button>
+        </div>
+
+        <form id="form-potensi" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-desa-50/60 p-4 rounded-2xl border border-slate-200/80">
+          <input type="hidden" id="pot-row" />
+          <input type="hidden" id="pot-foto-existing" />
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Filter</label>
+            <select id="pot-kategori" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="padi">padi (Padi)</option>
+              <option value="jeruk">jeruk (Jeruk Keprok)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Label Kategori</label>
+            <input id="pot-label" type="text" required placeholder="Padi / Jeruk Keprok" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul Potensi</label>
+            <input id="pot-judul" type="text" required placeholder="Kebun Jeruk Keprok Unggulan" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Foto Potensi (Upload ke Drive)</label>
+            <div class="flex items-center gap-3">
+              <img id="pot-foto-preview" src="https://placehold.co/80x60/e6f4ee/0f3d2e?text=Foto" alt="Pratinjau potensi" referrerpolicy="no-referrer" class="w-16 h-12 rounded-xl object-cover border border-slate-300 bg-white shrink-0" />
+              <input id="pot-foto-file" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-desa-100 file:text-desa-900 hover:file:bg-desa-500 hover:file:text-white cursor-pointer" />
+            </div>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi</label>
+            <input id="pot-deskripsi" type="text" required placeholder="Uraian singkat potensi desa..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 text-white text-sm font-bold transition">
+              Simpan Potensi
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-4">Foto</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Judul</th>
+                <th class="py-3 px-4">Deskripsi</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-potensi" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: PERANGKAT DESA -->
+      <section id="panel-perangkat" class="admin-panel hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Kelola 10 Perangkat Desa</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Unggah foto profil langsung dari komputer/HP — otomatis tersimpan ke Google Drive.</p>
+          </div>
+          <button type="button" id="btn-reset-perangkat" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+            Bersihkan Form
+          </button>
+        </div>
+
+        <form id="form-perangkat" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-desa-50/60 p-4 rounded-2xl border border-slate-200/80">
+          <input type="hidden" id="per-row" />
+          <input type="hidden" id="per-foto-existing" />
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Urutan (01–10)</label>
+            <input id="per-urutan" type="text" required placeholder="01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+            <input id="per-kategori" type="text" required placeholder="Pimpinan / Sekretariat" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Jabatan</label>
+            <input id="per-jabatan" type="text" required placeholder="Kepala Desa Buniwah" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
+            <input id="per-nama" type="text" required placeholder="Nama Perangkat" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pilih File Foto Profil (JPG/PNG/WEBP)</label>
+            <div class="flex items-center gap-3">
+              <img id="per-foto-preview" src="https://placehold.co/80x80/e6f4ee/0f3d2e?text=Foto" alt="Pratinjau foto" referrerpolicy="no-referrer" class="w-12 h-12 rounded-full object-cover border border-slate-300 bg-white shrink-0" />
+              <div class="flex-1">
+                <input
+                  id="per-foto-file"
+                  type="file"
+                  accept="image/*"
+                  class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-desa-100 file:text-desa-900 hover:file:bg-desa-500 hover:file:text-white cursor-pointer"
+                />
+                <p id="per-foto-hint" class="text-[11px] text-slate-500 mt-1">Kosongkan saat edit jika tidak ingin mengganti foto lama.</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Inisial Fallback</label>
+            <input id="per-inisial" type="text" maxlength="3" placeholder="KD" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sorotan Utama</label>
+            <select id="per-utama" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="false">Tidak</option>
+              <option value="true">Ya (Kepala Desa)</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 text-white text-sm font-bold transition">
+              Simpan &amp; Unggah Foto
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-4">No</th>
+                <th class="py-3 px-4">Foto</th>
+                <th class="py-3 px-4">Jabatan</th>
+                <th class="py-3 px-4">Nama</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-perangkat" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: KALENDER KEGIATAN -->
+      <section id="panel-kalender" class="admin-panel hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Kelola Kalender Kegiatan</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Atur agenda desa, pertanian padi, dan kebun jeruk keprok.</p>
+          </div>
+          <button type="button" id="btn-reset-kalender" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+            Bersihkan Form
+          </button>
+        </div>
+
+        <form id="form-kalender" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-desa-50/60 p-4 rounded-2xl border border-slate-200/80">
+          <input type="hidden" id="kal-row" />
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal</label>
+            <input id="kal-tanggal" type="date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+            <select id="kal-kategori" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="pemerintahan">pemerintahan (Desa &amp; Warga)</option>
+              <option value="pertanian">pertanian (Padi &amp; Jeruk)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Label Badge</label>
+            <input id="kal-label" type="text" required placeholder="Desa & Warga / Padi & Jeruk Keprok" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul Kegiatan</label>
+            <input id="kal-judul" type="text" required placeholder="Judul agenda kegiatan" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Lokasi</label>
+            <input id="kal-lokasi" type="text" required placeholder="Balai Desa Buniwah" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Koordinator</label>
+            <input id="kal-koordinator" type="text" required placeholder="Kasi Kesejahteraan / Gapoktan" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi</label>
+            <textarea id="kal-deskripsi" rows="2" required placeholder="Rincian kegiatan..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 text-white text-sm font-bold transition">
+              Simpan Kegiatan
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-4">Tanggal</th>
+                <th class="py-3 px-4">Judul</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Lokasi</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-kalender" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 6: STATUS PBB + IMPORT EXCEL -->
+      <section id="panel-pbb" class="admin-panel hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Kelola Data Status PBB</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Input satuan atau impor massal dari file Excel (<code class="bg-slate-100 px-1 rounded">.xlsx</code>, <code class="bg-slate-100 px-1 rounded">.xls</code>, <code class="bg-slate-100 px-1 rounded">.csv</code>).</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-download-template-pbb" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+              Unduh Template Excel
+            </button>
+            <button type="button" id="btn-reset-pbb" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+              Bersihkan Form
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-3">
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Impor Massal Data PBB dari Excel</p>
+            <p class="text-xs text-slate-600 mt-0.5">Header kolom Excel: <code class="bg-white px-1.5 py-0.5 rounded border border-amber-200">nop</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-amber-200">wp</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-amber-200">tahun</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-amber-200">nominal</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-amber-200">status</code>.</p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <input
+              id="pbb-excel-file"
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              class="flex-1 text-xs text-slate-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-white hover:file:bg-amber-600 cursor-pointer"
+            />
+            <button type="button" id="btn-import-pbb-excel" disabled class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold transition shrink-0">
+              Proses Impor ke Google Sheets
+            </button>
+          </div>
+          <p id="pbb-excel-preview-info" class="text-xs font-semibold text-desa-900 hidden"></p>
+        </div>
+
+        <form id="form-pbb" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 bg-desa-50/60 p-4 rounded-2xl border border-slate-200/80">
+          <input type="hidden" id="pbb-row" />
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">NOP</label>
+            <input id="pbb-nop" type="text" required placeholder="33.28.040.002.015-0012.0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Wajib Pajak</label>
+            <input id="pbb-wp" type="text" required placeholder="Warga Blok Sawah I" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tahun</label>
+            <input id="pbb-tahun" type="text" required placeholder="2026" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nominal</label>
+            <input id="pbb-nominal" type="text" required placeholder="Rp 145.000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Status</label>
+            <select id="pbb-status" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="LUNAS">LUNAS</option>
+              <option value="BELUM LUNAS">BELUM LUNAS</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-5 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 text-white text-sm font-bold transition">
+              Simpan PBB Satuan
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-4">NOP</th>
+                <th class="py-3 px-4">Wajib Pajak</th>
+                <th class="py-3 px-4">Tahun</th>
+                <th class="py-3 px-4">Nominal</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pbb" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 7: APBDESA -->
+      <section id="panel-apbdesa" class="admin-panel hidden bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-6">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Kelola APBDesa (Ringkasan &amp; Bidang)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Kelola baris ringkasan dan 4 bidang belanja per tahun anggaran.</p>
+          </div>
+          <button type="button" id="btn-reset-apb" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+            Bersihkan Form
+          </button>
+        </div>
+
+        <form id="form-apb" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-desa-50/60 p-4 rounded-2xl border border-slate-200/80">
+          <input type="hidden" id="apb-row" />
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Anggaran</label>
+            <input id="apb-tahun" type="text" required placeholder="2026" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pendapatan Desa</label>
+            <input id="apb-pendapatan" type="text" required placeholder="Rp 1.850.000.000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Total Belanja</label>
+            <input id="apb-belanja" type="text" required placeholder="Rp 1.910.000.000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pembiayaan Netto</label>
+            <input id="apb-pembiayaan" type="text" required placeholder="Rp 60.000.000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Bidang Belanja</label>
+            <input id="apb-bidang" type="text" required placeholder="Pelaksanaan Pembangunan Desa" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Persentase (%)</label>
+            <input id="apb-persen" type="number" min="0" max="100" required placeholder="42" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Bidang</label>
+            <input id="apb-nominal" type="text" required placeholder="Rp 802.200.000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Warna Grafik</label>
+            <select id="apb-warna" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="bg-desa-900">Hijau Tua (bg-desa-900)</option>
+              <option value="bg-desa-500">Hijau Sedang (bg-desa-500)</option>
+              <option value="bg-emerald-400">Emerald (bg-emerald-400)</option>
+              <option value="bg-amber-500">Amber (bg-amber-500)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Ringkasan</label>
+            <input id="apb-ket" type="text" placeholder="Dana Desa, ADD, bagi hasil pajak & retribusi." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-desa-700 hover:bg-desa-900 text-white text-sm font-bold transition">
+              Simpan APBDesa
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-4">Tahun</th>
+                <th class="py-3 px-4">Bidang</th>
+                <th class="py-3 px-4">Porsi</th>
+                <th class="py-3 px-4">Nominal</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-apb" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby0-jb3FR1IuaD9erCSNCjXJDnjCOuEVzoEJUUcNvvdrbtyw9tCP96kGYMbYQr6yIz_cA/exec';
+
+    let currentPin = '';
+    let parsedExcelPBBRows = [];
+    let stateData = {
+      statistik: [],
+      visi_misi: [],
+      potensi: [],
+      perangkat: [],
+      kalender: [],
+      pbb: [],
+      apbdesa: []
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeImageUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      const matchFile = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const matchOpen = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const matchLh3 = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      const fileId = (matchLh3 && matchLh3[1]) || (matchFile && matchFile[1]) || (matchOpen && matchOpen[1]);
+      return fileId ? `https://lh3.googleusercontent.com/d/${fileId}` : raw;
+    }
+
+    function getInitials(name, fallback) {
+      if (fallback && String(fallback).trim()) return String(fallback).trim().slice(0, 3).toUpperCase();
+      const parts = String(name || 'DB').trim().split(/\s+/).filter(Boolean);
+      return parts.slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'DB';
+    }
+
+    const topProgress = document.getElementById('top-progress-wrapper');
+    const syncStatusText = document.getElementById('sync-status-text');
+
+    function setTopLoading(active, statusLabel) {
+      if (topProgress) topProgress.classList.toggle('hidden', !active);
+      if (syncStatusText && statusLabel) syncStatusText.textContent = statusLabel;
+    }
+
+    async function runWithProgress({ title = 'Sedang memproses...', text = 'Menyinkronkan data dengan Google Sheets, mohon tunggu...' }, taskFn) {
+      setTopLoading(true, title);
+      Swal.fire({
+        title,
+        text,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => Swal.showLoading()
+      });
+      try {
+        const result = await taskFn();
+        Swal.close();
+        setTopLoading(false, 'Tersinkronisasi dengan Google Sheets');
+        return result;
+      } catch (err) {
+        Swal.close();
+        setTopLoading(false, 'Gagal menyinkronkan data');
+        throw err;
+      }
+    }
+
+    function updateProgressModalText(newTitle, newText) {
+      const titleEl = Swal.getTitle();
+      const htmlEl = Swal.getHtmlContainer();
+      if (titleEl && newTitle) titleEl.textContent = newTitle;
+      if (htmlEl && newText) htmlEl.textContent = newText;
+      if (syncStatusText && newTitle) syncStatusText.textContent = newTitle;
+    }
+
+    async function apiGetAll() {
+      const sep = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+      const res = await fetch(`${APPS_SCRIPT_URL}${sep}type=all&_=${Date.now()}`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.message || 'Gagal memuat data');
+      return json.data;
+    }
+
+    async function apiPost(action, payload = {}) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, pin: currentPin, payload })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.message || 'Operasi gagal');
+      return json;
+    }
+
+    function compressImageToBase64(file, maxSize = 800, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak valid'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width > height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const outputMime = 'image/jpeg';
+            resolve({
+              base64: canvas.toDataURL(outputMime, quality),
+              mimeType: outputMime,
+              fileName: file.name.replace(/\.[^.]+$/, '') + '.jpg'
+            });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Login Admin
+    const loginScreen = document.getElementById('login-screen');
+    const adminApp = document.getElementById('admin-app');
+    const loginForm = document.getElementById('login-form');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      try {
+        await runWithProgress(
+          { title: 'Memverifikasi PIN...', text: 'Menghubungkan ke server Google Apps Script...' },
+          async () => {
+            currentPin = pin;
+            await apiPost('login', {});
+            sessionStorage.setItem('buniwah_admin_pin', pin);
+            loginScreen.classList.add('hidden');
+            adminApp.classList.remove('hidden');
+            updateProgressModalText('Memuat data desa...', 'Mengambil data terbaru dari Google Sheets...');
+            await refreshAllData(false);
+          }
+        );
+      } catch (err) {
+        currentPin = '';
+        Swal.fire({ icon: 'error', title: 'Gagal Masuk', text: err.message });
+      }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      sessionStorage.removeItem('buniwah_admin_pin');
+      currentPin = '';
+      adminApp.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+    });
+
+    // Navigasi Tab
+    document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.admin-tab-btn').forEach((b) => {
+          b.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100';
+        });
+        btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-desa-700 text-white';
+        document.querySelectorAll('.admin-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`panel-${tab}`)?.classList.remove('hidden');
+      });
+    });
+
+    // TAB 1: STATISTIK
+    function renderStatistikTable() {
+      const tbody = document.getElementById('tbody-statistik');
+      tbody.innerHTML = (stateData.statistik || []).map((r) => `
+        <tr>
+          <td class="py-3 px-4 font-bold text-desa-900">${escapeHtml(r.kunci)}</td>
+          <td class="py-3 px-4 font-semibold">${escapeHtml(r.nilai)}</td>
+          <td class="py-3 px-4">${escapeHtml(r.label)}</td>
+          <td class="py-3 px-4 text-right">
+            <button type="button" onclick="editStatistik('${escapeHtml(r.kunci)}')" class="px-3 py-1 rounded-lg bg-desa-100 text-desa-900 text-xs font-bold">Edit</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.editStatistik = (kunci) => {
+      const row = (stateData.statistik || []).find((r) => r.kunci === kunci);
+      if (!row) return;
+      document.getElementById('stat-kunci').value = row.kunci;
+      document.getElementById('stat-nilai').value = row.nilai;
+      document.getElementById('stat-label').value = row.label;
+    };
+
+    document.getElementById('form-statistik').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await runWithProgress(
+          { title: 'Menyimpan Statistik...', text: 'Menulis perubahan statistik ke Google Sheets...' },
+          async () => {
+            await apiPost('saveStatistik', {
+              kunci: document.getElementById('stat-kunci').value,
+              nilai: document.getElementById('stat-nilai').value,
+              label: document.getElementById('stat-label').value
+            });
+            await refreshAllData(false);
+          }
+        );
+        Swal.fire({ icon: 'success', title: 'Statistik Tersimpan', timer: 1300, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message });
+      }
+    });
+
+    // TAB 2: VISI & MISI
+    function renderVMTable() {
+      const tbody = document.getElementById('tbody-vm');
+      const rows = stateData.visi_misi || [];
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr>
+          <td class="py-3 px-4 font-bold uppercase text-xs text-desa-900">${escapeHtml(r.tipe)}</td>
+          <td class="py-3 px-4">${escapeHtml(r.nomor || '-')}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(r.judul)}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(r.deskripsi)}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button type="button" onclick="editVM(${i})" class="px-3 py-1 rounded-lg bg-desa-100 text-desa-900 text-xs font-bold">Edit</button>
+            <button type="button" onclick="hapusVM(${i})" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetVMForm() {
+      document.getElementById('form-vm').reset();
+      document.getElementById('vm-row').value = '';
+    }
+    document.getElementById('btn-reset-vm').addEventListener('click', resetVMForm);
+
+    window.editVM = (idx) => {
+      const r = (stateData.visi_misi || [])[idx];
+      if (!r) return;
+      document.getElementById('vm-row').value = r._rowNumber || '';
+      document.getElementById('vm-tipe').value = r.tipe || 'misi';
+      document.getElementById('vm-nomor').value = r.nomor || '';
+      document.getElementById('vm-judul').value = r.judul || '';
+      document.getElementById('vm-deskripsi').value = r.deskripsi || '';
+    };
+
+    window.hapusVM = async (idx) => {
+      const r = (stateData.visi_misi || [])[idx];
+      if (!r) return;
+      const ok = await Swal.fire({ title: 'Hapus item Visi/Misi?', text: r.judul, icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus' });
+      if (!ok.isConfirmed) return;
+      try {
+        await runWithProgress({ title: 'Menghapus Visi/Misi...', text: 'Menghapus data dari Google Sheets...' }, async () => {
+          await apiPost('deleteVisiMisi', r);
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Terhapus', timer: 1100, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message });
+      }
+    };
+
+    document.getElementById('form-vm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await runWithProgress({ title: 'Menyimpan Visi & Misi...', text: 'Menyimpan ke Google Sheets...' }, async () => {
+          await apiPost('saveVisiMisi', {
+            _rowNumber: document.getElementById('vm-row').value,
+            tipe: document.getElementById('vm-tipe').value,
+            nomor: document.getElementById('vm-nomor').value,
+            judul: document.getElementById('vm-judul').value,
+            deskripsi: document.getElementById('vm-deskripsi').value
+          });
+          resetVMForm();
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Visi & Misi Tersimpan', timer: 1200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message });
+      }
+    });
+
+    // TAB 3: POTENSI DESA
+    const potFotoFile = document.getElementById('pot-foto-file');
+    const potFotoPreview = document.getElementById('pot-foto-preview');
+    const potFotoExisting = document.getElementById('pot-foto-existing');
+
+    potFotoFile.addEventListener('change', () => {
+      const file = potFotoFile.files && potFotoFile.files[0];
+      if (file) potFotoPreview.src = URL.createObjectURL(file);
+    });
+
+    function renderPotensiTable() {
+      const tbody = document.getElementById('tbody-potensi');
+      const rows = stateData.potensi || [];
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr>
+          <td class="py-3 px-4">
+            <img src="${escapeHtml(normalizeImageUrl(r.foto))}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="w-14 h-10 rounded-lg object-cover border border-slate-200" />
+          </td>
+          <td class="py-3 px-4 text-xs font-bold uppercase text-desa-900">${escapeHtml(r.label_kategori || r.kategori)}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(r.judul)}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(r.deskripsi)}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button type="button" onclick="editPotensi(${i})" class="px-3 py-1 rounded-lg bg-desa-100 text-desa-900 text-xs font-bold">Edit</button>
+            <button type="button" onclick="hapusPotensi(${i})" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetPotensiForm() {
+      document.getElementById('form-potensi').reset();
+      document.getElementById('pot-row').value = '';
+      potFotoExisting.value = '';
+      potFotoPreview.src = 'https://placehold.co/80x60/e6f4ee/0f3d2e?text=Foto';
+    }
+    document.getElementById('btn-reset-potensi').addEventListener('click', resetPotensiForm);
+
+    window.editPotensi = (idx) => {
+      const r = (stateData.potensi || [])[idx];
+      if (!r) return;
+      document.getElementById('pot-row').value = r._rowNumber || '';
+      document.getElementById('pot-kategori').value = r.kategori || 'padi';
+      document.getElementById('pot-label').value = r.label_kategori || '';
+      document.getElementById('pot-judul').value = r.judul || '';
+      document.getElementById('pot-deskripsi').value = r.deskripsi || '';
+      potFotoExisting.value = r.foto || '';
+      potFotoFile.value = '';
+      potFotoPreview.src = normalizeImageUrl(r.foto) || 'https://placehold.co/80x60/e6f4ee/0f3d2e?text=Foto';
+    };
+
+    window.hapusPotensi = async (idx) => {
+      const r = (stateData.potensi || [])[idx];
+      if (!r) return;
+      const ok = await Swal.fire({ title: 'Hapus potensi?', text: r.judul, icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus' });
+      if (!ok.isConfirmed) return;
+      try {
+        await runWithProgress({ title: 'Menghapus Potensi...', text: 'Menghapus data dari Google Sheets...' }, async () => {
+          await apiPost('deletePotensi', r);
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Terhapus', timer: 1100, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message });
+      }
+    };
+
+    document.getElementById('form-potensi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = potFotoFile.files && potFotoFile.files[0];
+      try {
+        await runWithProgress(
+          { title: file ? 'Mengunggah Foto Potensi...' : 'Menyimpan Potensi...', text: 'Menyimpan ke Google Drive & Google Sheets...' },
+          async () => {
+            let fotoPayload = {};
+            if (file) {
+              const compressed = await compressImageToBase64(file, 900, 0.82);
+              fotoPayload = {
+                fotoBase64: compressed.base64,
+                fotoMimeType: compressed.mimeType,
+                fotoFileName: `potensi_${compressed.fileName}`
+              };
+            }
+            await apiPost('savePotensi', {
+              _rowNumber: document.getElementById('pot-row').value,
+              kategori: document.getElementById('pot-kategori').value,
+              label_kategori: document.getElementById('pot-label').value,
+              judul: document.getElementById('pot-judul').value,
+              deskripsi: document.getElementById('pot-deskripsi').value,
+              foto: potFotoExisting.value,
+              ...fotoPayload
+            });
+            resetPotensiForm();
+            await refreshAllData(false);
+          }
+        );
+        Swal.fire({ icon: 'success', title: 'Potensi Tersimpan', timer: 1200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message });
+      }
+    });
+
+    // TAB 4: PERANGKAT DESA
+    const perFotoFileInput = document.getElementById('per-foto-file');
+    const perFotoPreview = document.getElementById('per-foto-preview');
+    const perFotoExisting = document.getElementById('per-foto-existing');
+    const perFotoHint = document.getElementById('per-foto-hint');
+
+    perFotoFileInput.addEventListener('change', () => {
+      const file = perFotoFileInput.files && perFotoFileInput.files[0];
+      if (!file) return;
+      perFotoPreview.src = URL.createObjectURL(file);
+      perFotoHint.textContent = `File siap diunggah: ${file.name}`;
+    });
+
+    function renderPerangkatTable() {
+      const tbody = document.getElementById('tbody-perangkat');
+      const rows = [...(stateData.perangkat || [])].sort((a, b) => Number(a.urutan) - Number(b.urutan));
+      tbody.innerHTML = rows.map((r, i) => {
+        const imgSrc = normalizeImageUrl(r.foto);
+        const initials = escapeHtml(getInitials(r.nama, r.inisial));
+        const avatarHtml = imgSrc
+          ? `<div class="relative w-10 h-10 shrink-0">
+               <img
+                 src="${escapeHtml(imgSrc)}"
+                 alt="${escapeHtml(r.nama || r.jabatan)}"
+                 referrerpolicy="no-referrer"
+                 loading="lazy"
+                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                 class="w-10 h-10 rounded-full object-cover border border-slate-200 bg-slate-50"
+               />
+               <span class="hidden w-10 h-10 rounded-full bg-desa-100 text-desa-900 font-extrabold text-xs flex items-center justify-center border border-desa-200">${initials}</span>
+             </div>`
+          : `<span class="w-10 h-10 rounded-full bg-desa-100 text-desa-900 font-extrabold text-xs flex items-center justify-center border border-desa-200 shrink-0">${initials}</span>`;
+
+        return `
+          <tr>
+            <td class="py-3 px-4 font-bold">${escapeHtml(r.urutan)}</td>
+            <td class="py-3 px-4">${avatarHtml}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(r.jabatan)}</td>
+            <td class="py-3 px-4">${escapeHtml(r.nama)}</td>
+            <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(r.kategori)}</td>
+            <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+              <button type="button" onclick="editPerangkat(${i})" class="px-3 py-1 rounded-lg bg-desa-100 text-desa-900 text-xs font-bold">Edit</button>
+              <button type="button" onclick="hapusPerangkat(${i})" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      stateData._perangkatSorted = rows;
+    }
+
+    function resetPerangkatForm() {
+      document.getElementById('form-perangkat').reset();
+      document.getElementById('per-row').value = '';
+      perFotoExisting.value = '';
+      perFotoPreview.src = 'https://placehold.co/80x80/e6f4ee/0f3d2e?text=Foto';
+      perFotoHint.textContent = 'Kosongkan saat edit jika tidak ingin mengganti foto lama.';
+    }
+    document.getElementById('btn-reset-perangkat').addEventListener('click', resetPerangkatForm);
+
+    window.editPerangkat = (idx) => {
+      const r = (stateData._perangkatSorted || [])[idx];
+      if (!r) return;
+      document.getElementById('per-row').value = r._rowNumber || '';
+      document.getElementById('per-urutan').value = r.urutan || '';
+      document.getElementById('per-kategori').value = r.kategori || '';
+      document.getElementById('per-jabatan').value = r.jabatan || '';
+      document.getElementById('per-nama').value = r.nama || '';
+      perFotoExisting.value = r.foto || '';
+      perFotoFileInput.value = '';
+      perFotoPreview.src = normalizeImageUrl(r.foto) || 'https://placehold.co/80x80/e6f4ee/0f3d2e?text=Foto';
+      perFotoHint.textContent = r.foto ? 'Foto lama tersimpan di Google Drive. Pilih file baru jika ingin mengganti.' : 'Belum ada foto.';
+      document.getElementById('per-inisial').value = r.inisial || '';
+      document.getElementById('per-utama').value = String(r.utama).toLowerCase() === 'true' ? 'true' : 'false';
+    };
+
+    window.hapusPerangkat = async (idx) => {
+      const r = (stateData._perangkatSorted || [])[idx];
+      if (!r) return;
+      const ok = await Swal.fire({ title: 'Hapus perangkat?', text: r.jabatan, icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus' });
+      if (!ok.isConfirmed) return;
+      try {
+        await runWithProgress({ title: 'Menghapus Perangkat...', text: 'Menghapus baris dari Google Sheets...' }, async () => {
+          await apiPost('deletePerangkat', r);
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Terhapus', timer: 1100, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message });
+      }
+    };
+
+    document.getElementById('form-perangkat').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = perFotoFileInput.files && perFotoFileInput.files[0];
+      try {
+        await runWithProgress(
+          {
+            title: file ? 'Mengunggah Foto ke Google Drive...' : 'Menyimpan Data Perangkat...',
+            text: file ? 'Memproses gambar dan menyimpan link ke Google Sheets...' : 'Menyimpan perubahan ke Google Sheets...'
+          },
+          async () => {
+            let fotoPayload = {};
+            if (file) {
+              const compressed = await compressImageToBase64(file, 720, 0.82);
+              fotoPayload = {
+                fotoBase64: compressed.base64,
+                fotoMimeType: compressed.mimeType,
+                fotoFileName: `perangkat_${document.getElementById('per-urutan').value}_${compressed.fileName}`
+              };
+            }
+
+            await apiPost('savePerangkat', {
+              _rowNumber: document.getElementById('per-row').value,
+              urutan: document.getElementById('per-urutan').value,
+              kategori: document.getElementById('per-kategori').value,
+              jabatan: document.getElementById('per-jabatan').value,
+              nama: document.getElementById('per-nama').value,
+              foto: perFotoExisting.value,
+              inisial: document.getElementById('per-inisial').value,
+              utama: document.getElementById('per-utama').value,
+              ...fotoPayload
+            });
+
+            resetPerangkatForm();
+            await refreshAllData(false);
+          }
+        );
+        Swal.fire({ icon: 'success', title: 'Perangkat & Foto Tersimpan', timer: 1400, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message });
+      }
+    });
+
+    // TAB 5: KALENDER
+    function renderKalenderTable() {
+      const tbody = document.getElementById('tbody-kalender');
+      const rows = stateData.kalender || [];
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr>
+          <td class="py-3 px-4 font-bold whitespace-nowrap">${escapeHtml(r.tanggal)}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(r.judul)}</td>
+          <td class="py-3 px-4 text-xs">${escapeHtml(r.label_kategori || r.kategori)}</td>
+          <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(r.lokasi)}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button type="button" onclick="editKalender(${i})" class="px-3 py-1 rounded-lg bg-desa-100 text-desa-900 text-xs font-bold">Edit</button>
+            <button type="button" onclick="hapusKalender(${i})" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetKalenderForm() {
+      document.getElementById('form-kalender').reset();
+      document.getElementById('kal-row').value = '';
+    }
+    document.getElementById('btn-reset-kalender').addEventListener('click', resetKalenderForm);
+
+    window.editKalender = (idx) => {
+      const r = (stateData.kalender || [])[idx];
+      if (!r) return;
+      document.getElementById('kal-row').value = r._rowNumber || '';
+      document.getElementById('kal-tanggal').value = (r.tanggal || '').slice(0, 10);
+      document.getElementById('kal-kategori').value = r.kategori || 'pemerintahan';
+      document.getElementById('kal-label').value = r.label_kategori || '';
+      document.getElementById('kal-judul').value = r.judul || '';
+      document.getElementById('kal-lokasi').value = r.lokasi || '';
+      document.getElementById('kal-koordinator').value = r.koordinator || '';
+      document.getElementById('kal-deskripsi').value = r.deskripsi || '';
+    };
+
+    window.hapusKalender = async (idx) => {
+      const r = (stateData.kalender || [])[idx];
+      if (!r) return;
+      const ok = await Swal.fire({ title: 'Hapus kegiatan?', text: r.judul, icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus' });
+      if (!ok.isConfirmed) return;
+      try {
+        await runWithProgress({ title: 'Menghapus Kegiatan...', text: 'Menghapus agenda dari Google Sheets...' }, async () => {
+          await apiPost('deleteKalender', r);
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Terhapus', timer: 1100, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message });
+      }
+    };
+
+    document.getElementById('form-kalender').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await runWithProgress({ title: 'Menyimpan Agenda Kalender...', text: 'Menyimpan jadwal kegiatan ke Google Sheets...' }, async () => {
+          await apiPost('saveKalender', {
+            _rowNumber: document.getElementById('kal-row').value,
+            tanggal: document.getElementById('kal-tanggal').value,
+            kategori: document.getElementById('kal-kategori').value,
+            label_kategori: document.getElementById('kal-label').value,
+            judul: document.getElementById('kal-judul').value,
+            lokasi: document.getElementById('kal-lokasi').value,
+            koordinator: document.getElementById('kal-koordinator').value,
+            deskripsi: document.getElementById('kal-deskripsi').value
+          });
+          resetKalenderForm();
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Kegiatan Tersimpan', timer: 1200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message });
+      }
+    });
+
+    // TAB 6: STATUS PBB + IMPORT EXCEL
+    const pbbExcelFileInput = document.getElementById('pbb-excel-file');
+    const btnImportPBBExcel = document.getElementById('btn-import-pbb-excel');
+    const pbbExcelPreviewInfo = document.getElementById('pbb-excel-preview-info');
+
+    document.getElementById('btn-download-template-pbb').addEventListener('click', () => {
+      const sampleRows = [
+        { nop: '33.28.040.002.015-0012.0', wp: 'Warga Blok Sawah I', tahun: '2026', nominal: 'Rp 145.000', status: 'LUNAS' },
+        { nop: '33.28.040.002.015-0048.0', wp: 'Warga Kebun Jeruk II', tahun: '2026', nominal: 'Rp 210.000', status: 'BELUM LUNAS' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data_PBB');
+      XLSX.writeFile(wb, 'Template_Import_PBB_Desa_Buniwah.xlsx');
+    });
+
+    pbbExcelFileInput.addEventListener('change', async () => {
+      const file = pbbExcelFileInput.files && pbbExcelFileInput.files[0];
+      parsedExcelPBBRows = [];
+      btnImportPBBExcel.disabled = true;
+      pbbExcelPreviewInfo.classList.add('hidden');
+
+      if (!file) return;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        parsedExcelPBBRows = rawRows
+          .map((row) => {
+            const normalized = {};
+            Object.keys(row).forEach((k) => {
+              normalized[k.trim().toLowerCase()] = String(row[k] ?? '').trim();
+            });
+            const nop = normalized.nop || normalized.nomor_objek_pajak || '';
+            const wp = normalized.wp || normalized.wajib_pajak || normalized.nama || '';
+            const tahun = normalized.tahun || normalized.tahun_pajak || '2026';
+            let nominal = normalized.nominal || normalized.ketetapan || normalized.pajak || '';
+            if (nominal && /^\d+$/.test(nominal.replace(/[.,]/g, ''))) {
+              const numVal = Number(nominal.replace(/[^\d]/g, ''));
+              nominal = 'Rp ' + numVal.toLocaleString('id-ID');
+            }
+            const statusRaw = (normalized.status || 'BELUM LUNAS').toUpperCase();
+            const status = statusRaw.includes('LUNAS') && !statusRaw.includes('BELUM') ? 'LUNAS' : 'BELUM LUNAS';
+
+            return { nop, wp, tahun, nominal, status };
+          })
+          .filter((r) => r.nop !== '');
+
+        if (!parsedExcelPBBRows.length) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Data Kosong',
+            text: 'Pastikan file Excel memiliki kolom header "nop", "wp", "tahun", "nominal", dan "status".'
+          });
+          return;
+        }
+
+        pbbExcelPreviewInfo.textContent = `Siap diimpor: ${parsedExcelPBBRows.length} baris data PBB dari "${file.name}".`;
+        pbbExcelPreviewInfo.classList.remove('hidden');
+        btnImportPBBExcel.disabled = false;
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Membaca Excel', text: err.message });
+      }
+    });
+
+    btnImportPBBExcel.addEventListener('click', async () => {
+      if (!parsedExcelPBBRows.length) return;
+
+      const confirm = await Swal.fire({
+        title: 'Impor Data PBB?',
+        text: `Sebanyak ${parsedExcelPBBRows.length} baris data PBB akan diunggah ke Google Sheets.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Impor Sekarang',
+        cancelButtonText: 'Batal'
+      });
+      if (!confirm.isConfirmed) return;
+
+      try {
+        let totalInserted = 0;
+        let totalUpdated = 0;
+        const chunkSize = 150;
+
+        await runWithProgress(
+          { title: 'Mengimpor Data PBB...', text: `Memproses 0 / ${parsedExcelPBBRows.length} baris...` },
+          async () => {
+            for (let i = 0; i < parsedExcelPBBRows.length; i += chunkSize) {
+              const chunk = parsedExcelPBBRows.slice(i, i + chunkSize);
+              const processed = Math.min(i + chunk.length, parsedExcelPBBRows.length);
+              updateProgressModalText(
+                'Mengimpor Data PBB...',
+                `Mengunggah baris ${i + 1} – ${processed} dari ${parsedExcelPBBRows.length} data...`
+              );
+              const res = await apiPost('importPBBBatch', { rows: chunk });
+              if (res.summary) {
+                totalInserted += res.summary.inserted || 0;
+                totalUpdated += res.summary.updated || 0;
+              }
+            }
+            await refreshAllData(false);
+          }
+        );
+
+        pbbExcelFileInput.value = '';
+        parsedExcelPBBRows = [];
+        btnImportPBBExcel.disabled = true;
+        pbbExcelPreviewInfo.classList.add('hidden');
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Impor Excel PBB Berhasil',
+          text: `${totalInserted} data baru ditambahkan, ${totalUpdated} data diperbarui.`
+        });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Impor PBB', text: err.message });
+      }
+    });
+
+    function renderPBBTable() {
+      const tbody = document.getElementById('tbody-pbb');
+      const rows = stateData.pbb || [];
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr>
+          <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(r.nop)}</td>
+          <td class="py-3 px-4">${escapeHtml(r.wp)}</td>
+          <td class="py-3 px-4">${escapeHtml(r.tahun)}</td>
+          <td class="py-3 px-4 font-semibold">${escapeHtml(r.nominal)}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.status === 'LUNAS' ? 'bg-desa-100 text-desa-900' : 'bg-amber-100 text-amber-800'}">${escapeHtml(r.status)}</span></td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button type="button" onclick="editPBB(${i})" class="px-3 py-1 rounded-lg bg-desa-100 text-desa-900 text-xs font-bold">Edit</button>
+            <button type="button" onclick="hapusPBB(${i})" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetPBBForm() {
+      document.getElementById('form-pbb').reset();
+      document.getElementById('pbb-row').value = '';
+    }
+    document.getElementById('btn-reset-pbb').addEventListener('click', resetPBBForm);
+
+    window.editPBB = (idx) => {
+      const r = (stateData.pbb || [])[idx];
+      if (!r) return;
+      document.getElementById('pbb-row').value = r._rowNumber || '';
+      document.getElementById('pbb-nop').value = r.nop || '';
+      document.getElementById('pbb-wp').value = r.wp || '';
+      document.getElementById('pbb-tahun').value = r.tahun || '';
+      document.getElementById('pbb-nominal').value = r.nominal || '';
+      document.getElementById('pbb-status').value = (r.status || 'LUNAS').toUpperCase();
+    };
+
+    window.hapusPBB = async (idx) => {
+      const r = (stateData.pbb || [])[idx];
+      if (!r) return;
+      const ok = await Swal.fire({ title: 'Hapus data PBB?', text: r.nop, icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus' });
+      if (!ok.isConfirmed) return;
+      try {
+        await runWithProgress({ title: 'Menghapus Data PBB...', text: 'Menghapus baris dari Google Sheets...' }, async () => {
+          await apiPost('deletePBB', r);
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Terhapus', timer: 1100, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message });
+      }
+    };
+
+    document.getElementById('form-pbb').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await runWithProgress({ title: 'Menyimpan Data PBB...', text: 'Menyinkronkan data wajib pajak ke Google Sheets...' }, async () => {
+          await apiPost('savePBB', {
+            _rowNumber: document.getElementById('pbb-row').value,
+            nop: document.getElementById('pbb-nop').value,
+            wp: document.getElementById('pbb-wp').value,
+            tahun: document.getElementById('pbb-tahun').value,
+            nominal: document.getElementById('pbb-nominal').value,
+            status: document.getElementById('pbb-status').value
+          });
+          resetPBBForm();
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Data PBB Tersimpan', timer: 1200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message });
+      }
+    });
+
+    // TAB 7: APBDESA
+    function renderAPBTable() {
+      const tbody = document.getElementById('tbody-apb');
+      const rows = stateData.apbdesa || [];
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr>
+          <td class="py-3 px-4 font-bold">${escapeHtml(r.tahun)}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(r.bidang_nama)}</td>
+          <td class="py-3 px-4">${escapeHtml(r.persen)}%</td>
+          <td class="py-3 px-4 font-semibold">${escapeHtml(r.nominal)}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button type="button" onclick="editAPB(${i})" class="px-3 py-1 rounded-lg bg-desa-100 text-desa-900 text-xs font-bold">Edit</button>
+            <button type="button" onclick="hapusAPB(${i})" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetAPBForm() {
+      document.getElementById('form-apb').reset();
+      document.getElementById('apb-row').value = '';
+    }
+    document.getElementById('btn-reset-apb').addEventListener('click', resetAPBForm);
+
+    window.editAPB = (idx) => {
+      const r = (stateData.apbdesa || [])[idx];
+      if (!r) return;
+      document.getElementById('apb-row').value = r._rowNumber || '';
+      document.getElementById('apb-tahun').value = r.tahun || '';
+      document.getElementById('apb-pendapatan').value = r.pendapatan || '';
+      document.getElementById('apb-belanja').value = r.belanja || '';
+      document.getElementById('apb-pembiayaan').value = r.pembiayaan || '';
+      document.getElementById('apb-bidang').value = r.bidang_nama || '';
+      document.getElementById('apb-persen').value = r.persen || '';
+      document.getElementById('apb-nominal').value = r.nominal || '';
+      document.getElementById('apb-warna').value = r.warna || 'bg-desa-700';
+      document.getElementById('apb-ket').value = r.pendapatan_ket || '';
+    };
+
+    window.hapusAPB = async (idx) => {
+      const r = (stateData.apbdesa || [])[idx];
+      if (!r) return;
+      const ok = await Swal.fire({ title: 'Hapus baris APBDesa?', text: r.bidang_nama, icon: 'warning', showCancelButton: true, confirmButtonText: 'Hapus' });
+      if (!ok.isConfirmed) return;
+      try {
+        await runWithProgress({ title: 'Menghapus Baris APBDesa...', text: 'Menghapus data dari Google Sheets...' }, async () => {
+          await apiPost('deleteAPB', r);
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'Terhapus', timer: 1100, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message });
+      }
+    };
+
+    document.getElementById('form-apb').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ket = document.getElementById('apb-ket').value;
+      try {
+        await runWithProgress({ title: 'Menyimpan APBDesa...', text: 'Menyimpan rincian anggaran ke Google Sheets...' }, async () => {
+          await apiPost('saveAPB', {
+            _rowNumber: document.getElementById('apb-row').value,
+            tahun: document.getElementById('apb-tahun').value,
+            pendapatan: document.getElementById('apb-pendapatan').value,
+            pendapatan_ket: ket,
+            belanja: document.getElementById('apb-belanja').value,
+            belanja_ket: `Akumulasi 4 bidang belanja desa TA ${document.getElementById('apb-tahun').value}.`,
+            pembiayaan: document.getElementById('apb-pembiayaan').value,
+            pembiayaan_ket: 'Penutupan selisih anggaran dari SiLPA tahun sebelumnya.',
+            bidang_nama: document.getElementById('apb-bidang').value,
+            persen: document.getElementById('apb-persen').value,
+            nominal: document.getElementById('apb-nominal').value,
+            warna: document.getElementById('apb-warna').value
+          });
+          resetAPBForm();
+          await refreshAllData(false);
+        });
+        Swal.fire({ icon: 'success', title: 'APBDesa Tersimpan', timer: 1200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message });
+      }
+    });
+
+    async function refreshAllData(showModal = true) {
+      const exec = async () => {
+        const data = await apiGetAll();
+        stateData = { ...stateData, ...data };
+        renderStatistikTable();
+        renderVMTable();
+        renderPotensiTable();
+        renderPerangkatTable();
+        renderKalenderTable();
+        renderPBBTable();
+        renderAPBTable();
+      };
+
+      if (showModal) {
+        await runWithProgress({ title: 'Memuat Data Terbaru...', text: 'Mengambil data dari Google Sheets...' }, exec);
+      } else {
+        await exec();
+      }
+    }
+
+    document.getElementById('btn-refresh-all').addEventListener('click', async () => {
+      try {
+        await refreshAllData(true);
+        Swal.fire({ icon: 'success', title: 'Data Diperbarui', timer: 900, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Memuat', text: err.message });
+      }
+    });
+
+    const savedPin = sessionStorage.getItem('buniwah_admin_pin');
+    if (savedPin) {
+      currentPin = savedPin;
+      loginScreen.classList.add('hidden');
+      adminApp.classList.remove('hidden');
+      refreshAllData(true).catch(() => {
+        sessionStorage.removeItem('buniwah_admin_pin');
+        currentPin = '';
+        adminApp.classList.add('hidden');
+        loginScreen.classList.remove('hidden');
+      });
+    }
+  </script>
+</body>
+</html>

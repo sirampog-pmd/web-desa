@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060911" />
+  <title>GiriLoka Admin — Kelola Aduan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+            mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --bg-obsidian: #060911;
+      --surface-glass: rgba(15, 23, 42, 0.58);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+    }
+    body {
+      background-color: var(--bg-obsidian);
+      color: #f1f5f9;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(32px + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .ambient-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(34, 211, 238, 0.11), transparent 38%),
+        radial-gradient(circle at 50% 88%, rgba(245, 158, 11, 0.07), transparent 42%);
+    }
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--border-hairline);
+    }
+    .glass-card {
+      background: linear-gradient(155deg, rgba(255,255,255,0.055) 0%, rgba(15,23,42,0.45) 100%);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform .24s cubic-bezier(.22,1,.36,1), border-color .24s ease, box-shadow .24s ease;
+    }
+    .glass-card:hover {
+      transform: translate3d(0,-3px,0);
+      border-color: rgba(52,211,153,.38);
+      box-shadow: 0 18px 40px -18px rgba(16,185,129,.28);
+    }
+    @keyframes riseIn { from {opacity:0; transform:translate3d(0,16px,0);} to {opacity:1; transform:translate3d(0,0,0);} }
+    @keyframes sheetIn { from {opacity:0; transform:translate3d(0,28px,0) scale(.97);} to {opacity:1; transform:translate3d(0,0,0) scale(1);} }
+    @keyframes pulseBeacon { 0%{transform:scale(.8);opacity:.75;} 70%{transform:scale(2.1);opacity:0;} 100%{transform:scale(2.1);opacity:0;} }
+    .anim-rise { animation: riseIn .42s cubic-bezier(.22,1,.36,1) both; }
+    .anim-sheet { animation: sheetIn .28s cubic-bezier(.22,1,.36,1) both; }
+    .pressable { transition: transform .16s cubic-bezier(.22,1,.36,1), background-color .2s ease, border-color .2s ease; }
+    .pressable:active { transform: scale(.96); }
+    .civic-pin {
+      position: relative; width: 18px; height: 18px; border-radius: 9999px;
+      border: 2.5px solid #fff; box-shadow: 0 0 14px rgba(0,0,0,.65);
+    }
+    .civic-pin::after {
+      content: ""; position: absolute; inset: -4px; border-radius: 9999px;
+      background: currentColor; animation: pulseBeacon 2.2s infinite; z-index: -1;
+    }
+    .leaflet-container { font-family: inherit; background: #070d19; z-index: 1; }
+    .obsidian-map-tiles .leaflet-tile-pane {
+      filter: invert(.94) hue-rotate(175deg) brightness(.84) contrast(1.08) saturate(.75);
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: rgba(15,23,42,.96); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,.12); box-shadow: 0 12px 30px rgba(0,0,0,.55);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .spinner {
+      border: 3px solid rgba(255,255,255,.15); border-top-color: #34d399;
+      border-radius: 50%; width: 28px; height: 28px; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-emerald-400 selection:text-slate-950">
+  <div class="ambient-bg"></div>
+
+  <!-- Loading Overlay -->
+  <div id="authLoading" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 gap-4">
+    <div class="spinner"></div>
+    <p class="text-xs text-slate-400 font-mono">Memeriksa sesi admin...</p>
+  </div>
+
+  <!-- Konten Utama -->
+  <div id="adminApp" class="hidden">
+    <header class="sticky top-0 z-30 glass-panel border-x-0 border-t-0">
+      <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-extrabold tracking-tight text-white leading-none">GiriLoka Admin</h1>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300 border border-emerald-400/25">DESA</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Kelola & tindak lanjut aduan warga</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="adminNameLabel" class="hidden sm:inline text-xs text-slate-300 font-semibold"></span>
+          <button id="logoutBtn" type="button"
+            class="pressable px-3 py-2 rounded-xl text-xs font-bold border border-rose-400/30 bg-rose-400/10 text-rose-300 hover:bg-rose-400/20">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="relative z-10 max-w-6xl mx-auto px-4 pt-6 space-y-6">
+
+      <section class="glass-card rounded-3xl p-5 sm:p-6 anim-rise">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div class="space-y-2 max-w-xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/20">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              Panel Pengelolaan Aduan
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
+              Tinjau, ubah status, dan catat progres penanganan aduan warga.
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Semua perubahan langsung tersimpan ke Google Sheets dan terlihat oleh warga pada halaman publik.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+            <div class="rounded-2xl bg-slate-950/65 border border-white/[0.08] p-3 text-center">
+              <div id="statTotal" class="font-mono text-xl font-bold text-white">0</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Total</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/65 border border-cyan-400/25 p-3 text-center">
+              <div id="statMenunggu" class="font-mono text-xl font-bold text-cyan-300">0</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Menunggu</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/65 border border-amber-400/20 p-3 text-center">
+              <div id="statProses" class="font-mono text-xl font-bold text-amber-300">0</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Diproses</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3 text-center">
+              <div id="statSelesai" class="font-mono text-xl font-bold text-emerald-300">0</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Selesai</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5 anim-rise" style="animation-delay: 40ms;">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Filter Aduan</h3>
+            <p class="text-xs text-slate-400">Saring berdasarkan kata kunci, kategori, atau status.</p>
+          </div>
+          <button id="refreshBtn" type="button"
+            class="pressable px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white/[0.05] border border-white/10 text-slate-200 hover:bg-white/[0.1]">
+            ↻ Muat Ulang Data
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="relative">
+            <input id="searchInput" type="search" placeholder="Cari kode LDS, judul, RT/RW..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-950/70 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 transition" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+          </div>
+          <select id="categoryFilter"
+            class="w-full px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-white/10 text-sm font-medium text-slate-200 focus:outline-none focus:border-emerald-400/60">
+            <option value="ALL">Semua Kategori</option>
+            <option value="Infrastruktur">Infrastruktur & Jalan</option>
+            <option value="Penerangan">Penerangan Jalan</option>
+            <option value="Kebersihan">Kebersihan & Drainase</option>
+            <option value="Keamanan">Keamanan & Ketertiban</option>
+            <option value="Pelayanan">Administrasi & Layanan</option>
+          </select>
+          <select id="statusFilter"
+            class="w-full px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-white/10 text-sm font-medium text-slate-200 focus:outline-none focus:border-emerald-400/60">
+            <option value="ALL">Semua Status</option>
+            <option value="Menunggu">Menunggu</option>
+            <option value="Diproses">Diproses</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="reportList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+
+      <div id="emptyState" class="hidden text-center py-14 px-4 rounded-3xl glass-card border-dashed border-white/15">
+        <p class="text-sm font-bold text-slate-200">Tidak ada aduan yang sesuai dengan filter.</p>
+        <p class="text-xs text-slate-400 mt-1">Coba ubah kata kunci atau filter status.</p>
+      </div>
+    </main>
+  </div>
+
+  <div id="detailModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div id="detailContent" class="anim-sheet w-full sm:max-w-2xl bg-slate-900/95 border border-white/12 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto text-slate-100"></div>
+  </div>
+
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden px-4 py-2.5 rounded-2xl glass-panel border-emerald-400/30 text-emerald-200 text-xs font-semibold shadow-xl"></div>
+
+  <!-- API Helper -->
+  <script src="api.js"></script>
+
+  <script>
+    // ============================================================
+    // STATE & KONFIGURASI
+    // ============================================================
+    const DEFAULT_COORDS = { lat: -7.9932, lng: 109.4203 };
+    const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    const OSM_ATTRIBUTION = "&copy; OpenStreetMap contributors";
+
+    let reports = [];
+    let adminSession = null;
+    let detailMap = null;
+
+    const reportListEl = document.getElementById("reportList");
+    const emptyStateEl = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const detailModal = document.getElementById("detailModal");
+    const detailContent = document.getElementById("detailContent");
+
+    // ============================================================
+    // AUTENTIKASI
+    // ============================================================
+    async function initAuth() {
+      const token = localStorage.getItem("adminToken");
+      const username = localStorage.getItem("adminUser");
+
+      if (!token) {
+        redirectToLogin();
+        return;
+      }
+
+      try {
+        const res = await apiPost({ action: 'verifySession', token });
+        if (res && res.success) {
+          adminSession = { token, username: res.username || username };
+          document.getElementById("adminNameLabel").textContent = res.username || username || '';
+          document.getElementById("authLoading").classList.add("hidden");
+          document.getElementById("adminApp").classList.remove("hidden");
+          await loadReportsFromServer();
+        } else {
+          clearSession();
+          redirectToLogin();
+        }
+      } catch (err) {
+        clearSession();
+        redirectToLogin();
+      }
+    }
+
+    function redirectToLogin() {
+      window.location.href = "login.html";
+    }
+
+    function clearSession() {
+      localStorage.removeItem("adminToken");
+      localStorage.removeItem("adminUser");
+    }
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      const token = localStorage.getItem("adminToken");
+      if (token) {
+        try { await apiPost({ action: 'logout', token }); } catch (e) {}
+      }
+      clearSession();
+      redirectToLogin();
+    };
+
+    // ============================================================
+    // MUAT DATA
+    // ============================================================
+    async function loadReportsFromServer() {
+      try {
+        const res = await apiGet({ action: 'getReports' });
+        if (res && res.success && Array.isArray(res.data)) {
+          reports = res.data;
+          renderAll();
+        } else {
+          showToast("Gagal memuat data: " + (res?.message || 'unknown'));
+        }
+      } catch (err) {
+        showToast("Gagal memuat data: " + err.message);
+      }
+    }
+
+    document.getElementById("refreshBtn").onclick = loadReportsFromServer;
+
+    // ============================================================
+    // UTILITAS
+    // ============================================================
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.add("hidden"), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function badgeStyle(status) {
+      if (status === "Selesai") return "bg-emerald-400/15 text-emerald-300 border-emerald-400/30";
+      if (status === "Diproses") return "bg-amber-400/15 text-amber-300 border-amber-400/30";
+      return "bg-slate-400/15 text-slate-300 border-slate-400/25";
+    }
+
+    function pinColor(status) {
+      if (status === "Selesai") return "background:#34d399;color:#34d399;";
+      if (status === "Diproses") return "background:#fbbf24;color:#fbbf24;";
+      return "background:#94a3b8;color:#94a3b8;";
+    }
+
+    function createPulseIcon(status) {
+      return L.divIcon({
+        className: "",
+        html: `<div class="civic-pin" style="${pinColor(status)}"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+    }
+
+    function formatNowLabel() {
+      return new Date().toLocaleString("id-ID", {
+        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    // ============================================================
+    // FILTER & STATISTIK
+    // ============================================================
+    function getFilteredReports() {
+      const q = searchInput.value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+      const status = statusFilter.value;
+
+      return reports.filter(r => {
+        const matchStatus = status === "ALL" || r.Status === status;
+        const matchCat = cat === "ALL" || r.Category === cat;
+        const matchQuery = !q ||
+          String(r.Title || "").toLowerCase().includes(q) ||
+          String(r.Location || "").toLowerCase().includes(q) ||
+          String(r.ID || "").toLowerCase().includes(q) ||
+          String(r.Description || "").toLowerCase().includes(q);
+        return matchStatus && matchCat && matchQuery;
+      });
+    }
+
+    function updateStats() {
+      const total = reports.length;
+      const menunggu = reports.filter(r => r.Status === "Menunggu").length;
+      const proses = reports.filter(r => r.Status === "Diproses").length;
+      const selesai = reports.filter(r => r.Status === "Selesai").length;
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statMenunggu").textContent = menunggu;
+      document.getElementById("statProses").textContent = proses;
+      document.getElementById("statSelesai").textContent = selesai;
+    }
+
+    // ============================================================
+    // RENDER DAFTAR
+    // ============================================================
+    function renderAll() {
+      updateStats();
+      renderReportList();
+    }
+
+    function renderReportList() {
+      const filtered = getFilteredReports();
+      reportListEl.innerHTML = "";
+      if (!filtered.length) {
+        emptyStateEl.classList.remove("hidden");
+        return;
+      }
+      emptyStateEl.classList.add("hidden");
+
+      filtered.forEach((item, idx) => {
+        const card = document.createElement("article");
+        card.className = "glass-card anim-rise pressable cursor-pointer rounded-3xl p-5 flex flex-col justify-between gap-4";
+        card.style.animationDelay = `${Math.min(idx * 45, 260)}ms`;
+        card.onclick = () => openDetail(item.ID);
+
+        const timeline = Array.isArray(item.Timeline) ? item.Timeline : [];
+        const latestStep = timeline[timeline.length - 1];
+        const coordText = (item.Lat && item.Lng)
+          ? `${Number(item.Lat).toFixed(4)}, ${Number(item.Lng).toFixed(4)}`
+          : "-";
+
+        card.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-semibold text-emerald-300 bg-emerald-400/10 border border-emerald-400/20 px-2.5 py-1 rounded-lg">
+                ${escapeHtml(item.ID)} • ${escapeHtml(item.Category)}
+              </span>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${badgeStyle(item.Status)}">
+                ${escapeHtml(item.Status)}
+              </span>
+            </div>
+            <h3 class="text-base font-bold text-white leading-snug">${escapeHtml(item.Title)}</h3>
+            <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${escapeHtml(item.Description)}</p>
+            ${latestStep ? `
+              <div class="px-3 py-2 rounded-2xl bg-slate-950/65 border border-white/[0.06] text-[11px] text-slate-300">
+                <span class="font-semibold text-emerald-300">Progres terakhir:</span> ${escapeHtml(latestStep.note)}
+              </div>
+            ` : ""}
+          </div>
+          <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span class="truncate font-mono">📍 ${escapeHtml(item.Location)} · ${coordText}</span>
+            <span class="shrink-0">${escapeHtml(item.CreatedAt)}</span>
+          </div>
+        `;
+        reportListEl.appendChild(card);
+      });
+    }
+
+    // ============================================================
+    // DETAIL MODAL
+    // ============================================================
+    function renderTimelineHtml(timeline) {
+      const list = Array.isArray(timeline) ? timeline : [];
+      if (!list.length) {
+        return `<p class="text-xs text-slate-400">Belum ada catatan riwayat progres.</p>`;
+      }
+      return `
+        <ol class="relative border-s border-emerald-400/30 ms-2.5 space-y-4 py-1">
+          ${list.map((step, i) => `
+            <li class="anim-rise ms-5" style="animation-delay: ${i * 45}ms;">
+              <span class="absolute -start-2 mt-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-400 ring-4 ring-emerald-400/15"></span>
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="text-xs font-bold text-white">${escapeHtml(step.status)}</span>
+                <span class="font-mono text-[10px] text-slate-400">${escapeHtml(step.time)}</span>
+              </div>
+              <div class="text-[11px] font-semibold text-emerald-300 mt-0.5">${escapeHtml(step.actor)}</div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">${escapeHtml(step.note)}</p>
+            </li>
+          `).join("")}
+        </ol>
+      `;
+    }
+
+    function openDetail(id) {
+      const item = reports.find(r => r.ID === id);
+      if (!item) return;
+
+      const lat = Number(item.Lat || DEFAULT_COORDS.lat);
+      const lng = Number(item.Lng || DEFAULT_COORDS.lng);
+      const gmapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+      detailContent.innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
+          <div>
+            <span class="font-mono text-xs font-bold text-emerald-300">${escapeHtml(item.ID)} • ${escapeHtml(item.Category)}</span>
+            <h3 class="text-lg font-extrabold text-white mt-0.5">${escapeHtml(item.Title)}</h3>
+          </div>
+          <button onclick="closeDetail()" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">✕</button>
+        </div>
+        <div class="mt-4 space-y-4 text-sm">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full border font-semibold ${badgeStyle(item.Status)}">${escapeHtml(item.Status)}</span>
+            <span class="text-slate-300">📍 ${escapeHtml(item.Location)}</span>
+            <span class="text-slate-500">• ${escapeHtml(item.CreatedAt)}</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">${escapeHtml(item.Description)}</p>
+          ${item.Photo ? `<img src="${escapeHtml(item.Photo)}" alt="Foto bukti" class="w-full max-h-60 object-cover rounded-2xl border border-white/10" />` : ""}
+          <div class="text-xs text-slate-400">
+            Pelapor: <strong class="text-slate-200">${escapeHtml(item.Reporter || "Warga anonim")}</strong>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-mono text-emerald-300">${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
+              <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="font-bold text-cyan-300 hover:underline">Buka Maps ↗</a>
+            </div>
+            <div id="detailMap" class="obsidian-map-tiles w-full h-44 rounded-xl overflow-hidden border border-white/10"></div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-400/[0.05] border border-emerald-400/15 space-y-2.5">
+            <div class="text-xs font-bold text-emerald-300">Riwayat Timeline Penanganan</div>
+            ${renderTimelineHtml(item.Timeline)}
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-emerald-400/25 space-y-2.5">
+            <div class="text-xs font-bold text-emerald-300">Update Progres Perangkat Desa</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 mb-1">STATUS BARU</label>
+                <select id="detailStatusSelect"
+                  class="w-full px-3 py-2 rounded-xl border border-white/10 text-xs bg-slate-900 text-slate-200 font-medium">
+                  <option value="Menunggu" ${item.Status === "Menunggu" ? "selected" : ""}>Menunggu Verifikasi</option>
+                  <option value="Diproses" ${item.Status === "Diproses" ? "selected" : ""}>Sedang Diproses</option>
+                  <option value="Selesai" ${item.Status === "Selesai" ? "selected" : ""}>Selesai</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 mb-1">PETUGAS / JABATAN</label>
+                <input id="detailActorInput" type="text" value="${escapeHtml(adminSession?.username || "")}"
+                  placeholder="Contoh: Kasi Pemerintahan"
+                  class="w-full px-3 py-2 rounded-xl border border-white/10 text-xs bg-slate-900 text-white placeholder:text-slate-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono text-slate-400 mb-1">CATATAN PROGRES</label>
+              <textarea id="detailResponseInput" rows="2" placeholder="Tulis catatan progres untuk timeline..."
+                class="w-full px-3 py-2 rounded-xl border border-white/10 text-xs bg-slate-900 text-white placeholder:text-slate-500"></textarea>
+            </div>
+            <button id="saveUpdateBtn" type="button"
+              class="pressable w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 text-xs font-extrabold">
+              Simpan ke Riwayat Timeline
+            </button>
+          </div>
+        </div>
+      `;
+
+      detailModal.classList.remove("hidden");
+      detailModal.classList.add("flex");
+
+      if (window.L) {
+        if (detailMap) { detailMap.remove(); detailMap = null; }
+        setTimeout(() => {
+          detailMap = L.map("detailMap").setView([lat, lng], 16);
+          L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(detailMap);
+          L.marker([lat, lng], { icon: createPulseIcon(item.Status) })
+            .addTo(detailMap)
+            .bindPopup(escapeHtml(item.Location));
+          detailMap.invalidateSize();
+        }, 120);
+      }
+
+      document.getElementById("saveUpdateBtn").onclick = () => saveUpdate(id);
+    }
+
+    window.closeDetail = function() {
+      detailModal.classList.add("hidden");
+      detailModal.classList.remove("flex");
+      if (detailMap) { detailMap.remove(); detailMap = null; }
+    };
+
+    // ============================================================
+    // SIMPAN UPDATE
+    // ============================================================
+    async function saveUpdate(id) {
+      const token = localStorage.getItem("adminToken");
+      const newStatus = document.getElementById("detailStatusSelect").value;
+      const actor = document.getElementById("detailActorInput").value.trim();
+      const note = document.getElementById("detailResponseInput").value.trim();
+
+      if (!actor) { showToast("Nama petugas wajib diisi."); return; }
+      if (!note) { showToast("Catatan progres wajib diisi."); return; }
+
+      const btn = document.getElementById("saveUpdateBtn");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      try {
+        const res = await apiPost({
+          action: 'updateReportStatus',
+          token, id, newStatus, actor, note
+        });
+
+        btn.disabled = false;
+        btn.textContent = "Simpan ke Riwayat Timeline";
+
+        if (res && res.success) {
+          const idx = reports.findIndex(r => r.ID === id);
+          if (idx !== -1) {
+            reports[idx].Status = newStatus;
+            if (!Array.isArray(reports[idx].Timeline)) reports[idx].Timeline = [];
+            reports[idx].Timeline.push({
+              status: newStatus, actor,
+              time: formatNowLabel(), note
+            });
+          }
+          renderAll();
+          closeDetail();
+          showToast("Progres berhasil disimpan ke Google Sheets.");
+        } else {
+          showToast("Gagal menyimpan: " + (res?.message || "tidak diketahui"));
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Simpan ke Riwayat Timeline";
+        showToast("Error: " + err.message);
+      }
+    }
+
+    // ============================================================
+    // EVENT LISTENER
+    // ============================================================
+    searchInput.addEventListener("input", renderReportList);
+    categoryFilter.addEventListener("change", renderReportList);
+    statusFilter.addEventListener("change", renderReportList);
+    detailModal.addEventListener("click", (e) => { if (e.target === detailModal) closeDetail(); });
+
+    // ============================================================
+    // START
+    // ============================================================
+    initAuth();
+  </script>
+</body>
+</html>

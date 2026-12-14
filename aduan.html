@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060911" />
+  <title>GiriLoka — Peta, Timeline & Analitik Aduan</title>
+  <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: { extend: {
+        fontFamily: {
+          sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+          mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"]
+        }
+      }}
+    };
+  </script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --bg-obsidian: #060911;
+      --surface-glass: rgba(15, 23, 42, 0.58);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+    }
+    body {
+      background-color: var(--bg-obsidian);
+      color: #f1f5f9;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(96px + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .ambient-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(16,185,129,.14), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(34,211,238,.11), transparent 38%),
+        radial-gradient(circle at 50% 88%, rgba(245,158,11,.07), transparent 42%);
+    }
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--border-hairline);
+    }
+    .glass-card {
+      background: linear-gradient(155deg, rgba(255,255,255,.055) 0%, rgba(15,23,42,.45) 100%);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,.08);
+      transition: transform .24s cubic-bezier(.22,1,.36,1), border-color .24s ease, box-shadow .24s ease;
+    }
+    .glass-card:hover {
+      transform: translate3d(0,-3px,0);
+      border-color: rgba(52,211,153,.38);
+      box-shadow: 0 18px 40px -18px rgba(16,185,129,.28);
+    }
+    @keyframes riseIn { from{opacity:0;transform:translate3d(0,16px,0);} to{opacity:1;transform:translate3d(0,0,0);} }
+    @keyframes sheetIn { from{opacity:0;transform:translate3d(0,28px,0) scale(.97);} to{opacity:1;transform:translate3d(0,0,0) scale(1);} }
+    @keyframes pulseBeacon { 0%{transform:scale(.8);opacity:.75;} 70%{transform:scale(2.1);opacity:0;} 100%{transform:scale(2.1);opacity:0;} }
+    .anim-rise { animation: riseIn .42s cubic-bezier(.22,1,.36,1) both; }
+    .anim-sheet { animation: sheetIn .28s cubic-bezier(.22,1,.36,1) both; }
+    .pressable { transition: transform .16s cubic-bezier(.22,1,.36,1), background-color .2s ease, border-color .2s ease; }
+    .pressable:active { transform: scale(.96); }
+    .civic-pin {
+      position: relative; width: 18px; height: 18px; border-radius: 9999px;
+      border: 2.5px solid #fff; box-shadow: 0 0 14px rgba(0,0,0,.65);
+    }
+    .civic-pin::after {
+      content: ""; position: absolute; inset: -4px; border-radius: 9999px;
+      background: currentColor; animation: pulseBeacon 2.2s infinite; z-index: -1;
+    }
+    .leaflet-container { font-family: inherit; background: #070d19; z-index: 1; }
+    .obsidian-map-tiles .leaflet-tile-pane {
+      filter: invert(.94) hue-rotate(175deg) brightness(.84) contrast(1.08) saturate(.75);
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: rgba(15,23,42,.96); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,.12); box-shadow: 0 12px 30px rgba(0,0,0,.55);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .loading-skeleton {
+      background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.04) 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { 0%{background-position:-200% 0;} 100%{background-position:200% 0;} }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-emerald-400 selection:text-slate-950">
+  <div class="ambient-bg"></div>
+
+  <header class="sticky top-0 z-30 glass-panel border-x-0 border-t-0">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-tight text-white leading-none">GiriLoka</h1>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300 border border-emerald-400/25">OBSIDIAN</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Desa Sukamaju • Peta, Timeline & Statistik</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="login.html" class="pressable px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/[0.09]">
+          Admin
+        </a>
+        <button id="openFormBtnDesktop" type="button"
+          class="pressable hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 hover:brightness-105 shadow-lg shadow-emerald-500/20">
+          <span>+ Buat Aduan</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 max-w-6xl mx-auto px-4 pt-6 space-y-6">
+
+    <section class="glass-card rounded-3xl p-5 sm:p-7 relative overflow-hidden anim-rise">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-2.5 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/20">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            Live Geotag, Timeline & Analitik Kategori
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+            Suara warga desa, terpetakan presisi & terlacak sampai tuntas.
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Pantau titik koordinat aduan di peta, riwayat tindak lanjut perangkat desa, serta proporsi penyelesaian berdasarkan kategori.
+          </p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+          <div class="rounded-2xl bg-slate-950/65 border border-white/[0.08] p-3 text-center">
+            <div id="statTotal" class="font-mono text-xl sm:text-2xl font-bold text-white">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Total</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/65 border border-amber-400/20 p-3 text-center">
+            <div id="statProses" class="font-mono text-xl sm:text-2xl font-bold text-amber-300">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Diproses</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/65 border border-emerald-400/20 p-3 text-center">
+            <div id="statSelesai" class="font-mono text-xl sm:text-2xl font-bold text-emerald-300">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Selesai</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/65 border border-cyan-400/25 p-3 text-center">
+            <div id="statPersen" class="font-mono text-xl sm:text-2xl font-bold text-cyan-300">0%</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Tuntas</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 anim-rise" style="animation-delay: 40ms;">
+      <div class="lg:col-span-8 glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Statistik Aduan per Kategori</h3>
+            <p class="text-xs text-slate-400">Klik baris kategori untuk memfilter daftar & peta secara instan.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-300">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-400"></span>Selesai</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-cyan-400/70"></span>Aktif</span>
+          </div>
+        </div>
+        <div id="categoryChart" class="space-y-3"></div>
+      </div>
+      <div class="lg:col-span-4 glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-white">Tingkat Penyelesaian</h3>
+            <span id="completionBadge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/25">0%</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Persentase aduan berstatus <strong class="text-emerald-300">Selesai</strong> dibanding seluruh laporan masuk.
+          </p>
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-400">PROGRES TUNTAS</span>
+              <span id="completionFraction" class="text-white font-semibold">0 / 0 aduan</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-950/90 border border-white/10 overflow-hidden">
+              <div id="completionBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+        <div id="topCategoryNote" class="p-3 rounded-2xl bg-slate-950/65 border border-white/[0.07] text-xs text-slate-300 leading-relaxed"></div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section class="lg:col-span-7 glass-card rounded-3xl p-4 sm:p-5 space-y-3 anim-rise" style="animation-delay: 80ms;">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Peta Persebaran Titik Aduan</h3>
+            <p class="text-xs text-slate-400">Ketuk pin berdenyut untuk membuka detail & timeline.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-medium text-slate-300">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Menunggu</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Diproses</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Selesai</span>
+          </div>
+        </div>
+        <div id="overviewMap" class="obsidian-map-tiles w-full h-64 sm:h-72 rounded-2xl overflow-hidden border border-white/10"></div>
+      </section>
+
+      <section class="lg:col-span-5 glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 anim-rise" style="animation-delay: 110ms;">
+        <div class="space-y-3.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Filter & Pencarian</h3>
+            <p class="text-xs text-slate-400">Saring laporan berdasarkan kata kunci, kategori, atau status.</p>
+          </div>
+          <div class="relative">
+            <input id="searchInput" type="search" placeholder="Cari kode LDS, judul, atau RT/RW..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-950/70 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 transition" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+          </div>
+          <select id="categoryFilter"
+            class="w-full px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-white/10 text-sm font-medium text-slate-200 focus:outline-none focus:border-emerald-400/60">
+            <option value="ALL">Semua Kategori</option>
+            <option value="Infrastruktur">Infrastruktur & Jalan</option>
+            <option value="Penerangan">Penerangan Jalan</option>
+            <option value="Kebersihan">Kebersihan & Drainase</option>
+            <option value="Keamanan">Keamanan & Ketertiban</option>
+            <option value="Pelayanan">Administrasi & Layanan</option>
+          </select>
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Status Progres</div>
+          <div id="statusTabs" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <button data-status="ALL" class="status-pill pressable px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-400 text-slate-950 whitespace-nowrap">Semua</button>
+            <button data-status="Menunggu" class="status-pill pressable px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.04] text-slate-300 border border-white/10 hover:bg-white/[0.08] whitespace-nowrap">Menunggu</button>
+            <button data-status="Diproses" class="status-pill pressable px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.04] text-slate-300 border border-white/10 hover:bg-white/[0.08] whitespace-nowrap">Diproses</button>
+            <button data-status="Selesai" class="status-pill pressable px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.04] text-slate-300 border border-white/10 hover:bg-white/[0.08] whitespace-nowrap">Selesai</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="reportList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+
+    <div id="emptyState" class="hidden text-center py-14 px-4 rounded-3xl glass-card border-dashed border-white/15">
+      <p class="text-sm font-bold text-slate-200">Tidak ada aduan yang sesuai dengan filter.</p>
+      <p class="text-xs text-slate-400 mt-1">Coba kata kunci lain atau buat laporan baru.</p>
+    </div>
+
+  </main>
+
+  <nav class="fixed bottom-4 inset-x-4 z-30 pointer-events-none" style="margin-bottom: var(--safe-bottom);">
+    <div class="pointer-events-auto max-w-sm mx-auto glass-panel rounded-2xl h-16 px-5 flex items-center justify-between shadow-2xl shadow-black/60 border-white/15">
+      <button id="navFeedBtn" type="button" class="pressable flex flex-col items-center gap-1 text-emerald-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        <span class="text-[10px] font-bold">Beranda</span>
+      </button>
+      <button id="openFormBtnMobile" type="button"
+        class="pressable px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-400/25">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Lapor</span>
+      </button>
+      <button id="navDoneBtn" type="button" class="pressable flex flex-col items-center gap-1 text-slate-400 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Selesai</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="formModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="anim-sheet w-full sm:max-w-xl bg-slate-900/95 border border-white/12 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto text-slate-100">
+      <div class="flex items-center justify-between pb-3.5 border-b border-white/10">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Kirim Aduan Baru</h3>
+          <p class="text-xs text-slate-400">Tentukan titik lokasi, bukti foto, dan detail kondisi.</p>
+        </div>
+        <button id="closeFormBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">✕</button>
+      </div>
+      <form id="reportForm" class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Judul Aduan *</label>
+          <input id="titleInput" type="text" required placeholder="Contoh: Lampu PJU mati di gang melati"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400/60" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Kategori *</label>
+            <select id="categoryInput"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-slate-200 focus:outline-none focus:border-emerald-400/60">
+              <option value="Infrastruktur">Infrastruktur</option>
+              <option value="Penerangan">Penerangan</option>
+              <option value="Kebersihan">Kebersihan</option>
+              <option value="Keamanan">Keamanan</option>
+              <option value="Pelayanan">Pelayanan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Lokasi (RT/RW / Dusun) *</label>
+            <input id="locationInput" type="text" required placeholder="Contoh: RT 03 / RW 02"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400/60" />
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slate-200">Koordinat Lokasi (Tap Peta / GPS)</label>
+            <button id="gpsBtn" type="button"
+              class="pressable px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-400/25">
+              📍 Ambil GPS Saya
+            </button>
+          </div>
+          <div id="pickerMap" class="obsidian-map-tiles w-full h-44 rounded-xl overflow-hidden border border-white/10"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-mono text-slate-400 mb-0.5">LATITUDE</label>
+              <input id="latInput" type="number" step="any" required value="-7.9932"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs font-mono text-emerald-300" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono text-slate-400 mb-0.5">LONGITUDE</label>
+              <input id="lngInput" type="number" step="any" required value="109.4203"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs font-mono text-emerald-300" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nama Pelapor (Opsional)</label>
+          <input id="reporterInput" type="text" placeholder="Kosongkan jika ingin anonim"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400/60" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Detail Kondisi *</label>
+          <textarea id="descInput" rows="3" required placeholder="Jelaskan kronologi, kondisi lapangan, atau usulan penanganan..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400/60"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Foto Bukti (Opsional)</label>
+          <input id="photoInput" type="file" accept="image/*" capture="environment"
+            class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-400/15 file:text-emerald-300 hover:file:bg-emerald-400/25" />
+          <img id="photoPreview" alt="Pratinjau foto" class="hidden mt-2.5 w-full h-40 object-cover rounded-2xl border border-white/10" />
+          <p class="text-[10px] text-slate-500 mt-1">Foto otomatis dikompres agar muat di database.</p>
+        </div>
+		<button id="submitReportBtn" type="submit"
+		  class="pressable w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 text-sm font-extrabold hover:brightness-105 shadow-lg shadow-emerald-400/20 disabled:opacity-60 disabled:cursor-not-allowed">
+		  Kirim Laporan Sekarang
+		</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="detailModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div id="detailContent" class="anim-sheet w-full sm:max-w-xl bg-slate-900/95 border border-white/12 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto text-slate-100"></div>
+  </div>
+
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden px-4 py-2.5 rounded-2xl glass-panel border-emerald-400/30 text-emerald-200 text-xs font-semibold shadow-xl"></div>
+
+<!-- Floating Chatbot -->
+<button id="chatToggleBtn" type="button" aria-label="Buka Asisten Chat"
+  class="pressable fixed bottom-24 right-4 sm:right-6 z-30 w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 text-slate-950 flex items-center justify-center shadow-2xl shadow-emerald-500/30 border border-white/20">
+  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+  </svg>
+</button>
+
+<div id="chatWidget"
+  class="fixed bottom-24 right-4 sm:right-6 z-40 hidden w-[calc(100vw-2rem)] sm:w-96 h-[70vh] max-h-[540px] glass-panel rounded-3xl border border-white/15 shadow-2xl shadow-black/70 flex flex-col overflow-hidden anim-sheet">
+  <div class="px-4 py-3.5 bg-slate-950/75 border-b border-white/10 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-base">🤖</div>
+      <div>
+        <div class="text-sm font-extrabold text-white leading-none">Asisten GiriLoka</div>
+        <div class="text-[11px] text-emerald-300 mt-1 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Siap membantu 24/7</span>
+        </div>
+      </div>
+    </div>
+    <button id="chatCloseBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">✕</button>
+  </div>
+
+  <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs leading-relaxed">
+    <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white/[0.06] border border-white/10 text-slate-200">
+      Halo! 👋 Ada yang bisa saya bantu terkait pengaduan, status laporan, atau panduan layanan?
+    </div>
+  </div>
+
+  <div id="chatQuickReplies" class="px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+    <button type="button" data-q="Cara buat aduan" class="chat-q pressable px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 whitespace-nowrap">Cara buat aduan</button>
+    <button type="button" data-q="Jam pelayanan" class="chat-q pressable px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 whitespace-nowrap">Jam pelayanan</button>
+    <button type="button" data-q="Cara lacak aduan" class="chat-q pressable px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 whitespace-nowrap">Lacak aduan</button>
+  </div>
+
+  <form id="chatForm" class="p-3 bg-slate-950/80 border-t border-white/10 flex items-center gap-2">
+    <input id="chatPromptInput" type="text" placeholder="Ketik pertanyaan..." autocomplete="off"
+      class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400/60" />
+    <button id="chatSendBtn" type="submit"
+      class="pressable px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 text-xs font-extrabold">
+      Kirim
+    </button>
+  </form>
+</div>
+
+  <script src="api.js"></script>
+  <script>
+    const DEFAULT_COORDS = { lat: -7.9932, lng: 109.4203 };
+    const CATEGORIES = ["Infrastruktur", "Penerangan", "Kebersihan", "Keamanan", "Pelayanan"];
+    const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    const OSM_ATTRIBUTION = "&copy; OpenStreetMap contributors";
+    const MAX_PHOTO_BYTES = 30 * 1024; // 200 KB setelah kompres
+
+    let reports = [];
+    let activeStatus = "ALL";
+    let uploadedPhotoDataUrl = "";
+
+    let overviewMap = null;
+    let overviewMarkers = [];
+    let pickerMap = null;
+    let pickerMarker = null;
+    let detailMap = null;
+
+    const reportListEl = document.getElementById("reportList");
+    const emptyStateEl = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const formModal = document.getElementById("formModal");
+    const detailModal = document.getElementById("detailModal");
+    const detailContent = document.getElementById("detailContent");
+    const photoInput = document.getElementById("photoInput");
+    const photoPreview = document.getElementById("photoPreview");
+    const latInput = document.getElementById("latInput");
+    const lngInput = document.getElementById("lngInput");
+
+    // ============================================================
+    // LOAD DATA
+    // ============================================================
+    async function loadReportsFromServer() {
+      reportListEl.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-slate-400 font-mono">Memuat data aduan...</div>`;
+      emptyStateEl.classList.add("hidden");
+      try {
+        const res = await apiGet({ action: 'getReports' });
+        if (res && res.success && Array.isArray(res.data)) {
+          reports = res.data;
+          renderReports();
+        } else {
+          reports = [];
+          renderReports();
+          showToast('Gagal memuat data: ' + (res?.message || 'unknown'));
+        }
+      } catch (err) {
+        reports = [];
+        renderReports();
+        showToast('Koneksi gagal: ' + err.message);
+      }
+    }
+
+    function showToast(msg, durationMs = 2600) {
+	  const toast = document.getElementById("toast");
+	  toast.textContent = msg;
+	  toast.classList.remove("hidden");
+	  clearTimeout(showToast._t);
+	  showToast._t = setTimeout(() => toast.classList.add("hidden"), durationMs);
+	}
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function badgeStyle(status) {
+      if (status === "Selesai") return "bg-emerald-400/15 text-emerald-300 border-emerald-400/30";
+      if (status === "Diproses") return "bg-amber-400/15 text-amber-300 border-amber-400/30";
+      return "bg-slate-400/15 text-slate-300 border-slate-400/25";
+    }
+
+    function pinColorClass(status) {
+      if (status === "Selesai") return "background:#34d399;color:#34d399;";
+      if (status === "Diproses") return "background:#fbbf24;color:#fbbf24;";
+      return "background:#94a3b8;color:#94a3b8;";
+    }
+
+    function createPulseIcon(status) {
+      return L.divIcon({
+        className: "",
+        html: `<div class="civic-pin" style="${pinColorClass(status)}"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+    }
+
+    function formatNowLabel() {
+      return new Date().toLocaleString("id-ID", {
+        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function getFilteredReports() {
+      const q = searchInput.value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+      return reports.filter(r => {
+        const matchStatus = activeStatus === "ALL" || r.status === activeStatus;
+        const matchCat = cat === "ALL" || r.category === cat;
+        const matchQuery = !q ||
+          String(r.title || "").toLowerCase().includes(q) ||
+          String(r.location || "").toLowerCase().includes(q) ||
+          String(r.id || "").toLowerCase().includes(q) ||
+          String(r.description || "").toLowerCase().includes(q);
+        return matchStatus && matchCat && matchQuery;
+      });
+    }
+
+    function updateStatsAndCharts() {
+      const total = reports.length;
+      const proses = reports.filter(r => r.status === "Diproses").length;
+      const selesai = reports.filter(r => r.status === "Selesai").length;
+      const pct = total > 0 ? Math.round((selesai / total) * 100) : 0;
+
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statProses").textContent = proses;
+      document.getElementById("statSelesai").textContent = selesai;
+      document.getElementById("statPersen").textContent = `${pct}%`;
+      document.getElementById("completionBadge").textContent = `${pct}% Tuntas`;
+      document.getElementById("completionFraction").textContent = `${selesai} / ${total} aduan`;
+      document.getElementById("completionBar").style.width = `${pct}%`;
+
+      const counts = CATEGORIES.map(cat => {
+        const items = reports.filter(r => r.category === cat);
+        const doneCount = items.filter(r => r.status === "Selesai").length;
+        return { category: cat, total: items.length, done: doneCount };
+      });
+
+      const maxCount = Math.max(1, ...counts.map(c => c.total));
+      const chartEl = document.getElementById("categoryChart");
+
+      chartEl.innerHTML = counts.map(c => {
+        const widthPct = Math.round((c.total / maxCount) * 100);
+        const doneShareOfCat = c.total > 0 ? Math.round((c.done / c.total) * 100) : 0;
+        const activeBarPct = c.total > 0 ? Math.round(((c.total - c.done) / c.total) * 100) : 0;
+        const isSelected = categoryFilter.value === c.category;
+        return `
+          <button type="button" onclick="selectCategoryFromChart('${c.category}')"
+            class="w-full text-left p-2.5 rounded-2xl border transition ${
+              isSelected
+                ? "bg-emerald-400/10 border-emerald-400/40"
+                : "bg-slate-950/55 border-white/[0.06] hover:border-white/15"
+            }">
+            <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
+              <span class="font-bold text-slate-200">${escapeHtml(c.category)}</span>
+              <span class="font-mono text-[11px] text-slate-300">
+                <strong class="text-white">${c.total}</strong> aduan · <span class="text-emerald-300">${c.done} selesai (${doneShareOfCat}%)</span>
+              </span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden flex" style="width:${Math.max(widthPct, 8)}%;min-width:24px;">
+              <div class="h-full bg-emerald-400 transition-all duration-500" style="width:${doneShareOfCat}%;"></div>
+              <div class="h-full bg-cyan-400/75 transition-all duration-500" style="width:${activeBarPct}%;"></div>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      const topCat = [...counts].sort((a, b) => b.total - a.total)[0];
+      const noteEl = document.getElementById("topCategoryNote");
+      if (topCat && topCat.total > 0) {
+        noteEl.innerHTML = `Kategori terbanyak saat ini: <strong class="text-white">${escapeHtml(topCat.category)}</strong> (${topCat.total} laporan, ${topCat.done} selesai).`;
+      } else {
+        noteEl.textContent = "Belum ada laporan yang tercatat.";
+      }
+    }
+
+    window.selectCategoryFromChart = function(cat) {
+      categoryFilter.value = categoryFilter.value === cat ? "ALL" : cat;
+      renderReports();
+    };
+
+    function initOverviewMap() {
+      if (!window.L || overviewMap) return;
+      overviewMap = L.map("overviewMap", { zoomControl: true }).setView([DEFAULT_COORDS.lat, DEFAULT_COORDS.lng], 13);
+      L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(overviewMap);
+    }
+
+    function renderOverviewMarkers(filtered) {
+      if (!window.L) return;
+      initOverviewMap();
+      overviewMarkers.forEach(m => overviewMap.removeLayer(m));
+      overviewMarkers = [];
+
+      const validCoords = [];
+      filtered.forEach(item => {
+        const lat = Number(item.coords?.lat);
+        const lng = Number(item.coords?.lng);
+        if (!lat || !lng || Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+        const marker = L.marker([lat, lng], { icon: createPulseIcon(item.status) }).addTo(overviewMap);
+        marker.bindPopup(`
+          <div style="min-width:175px">
+            <div style="font-size:10px;font-weight:700;color:#34d399;letter-spacing:0.04em">${escapeHtml(item.id)} • ${escapeHtml(item.status)}</div>
+            <div style="font-size:12px;font-weight:700;margin:3px 0 6px;color:#f8fafc">${escapeHtml(item.title)}</div>
+            <button type="button" onclick="window.openDetail('${item.id}')"
+              style="font-size:11px;font-weight:700;color:#020617;background:#34d399;border:none;padding:5px 10px;border-radius:8px;cursor:pointer">
+              Buka Detail & Timeline
+            </button>
+          </div>
+        `);
+        overviewMarkers.push(marker);
+        validCoords.push([lat, lng]);
+      });
+
+      if (validCoords.length === 1) {
+        overviewMap.setView(validCoords[0], 16);
+      } else if (validCoords.length > 1) {
+        overviewMap.fitBounds(validCoords, { padding: [28, 28], maxZoom: 16 });
+      }
+      setTimeout(() => overviewMap.invalidateSize(), 120);
+    }
+
+    function initPickerMap() {
+      if (!window.L) return;
+      const lat = parseFloat(latInput.value) || DEFAULT_COORDS.lat;
+      const lng = parseFloat(lngInput.value) || DEFAULT_COORDS.lng;
+
+      if (!pickerMap) {
+        pickerMap = L.map("pickerMap").setView([lat, lng], 15);
+        L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(pickerMap);
+        pickerMarker = L.marker([lat, lng], { draggable: true, icon: createPulseIcon("Diproses") }).addTo(pickerMap);
+        pickerMap.on("click", (e) => setPickerCoords(e.latlng.lat, e.latlng.lng, false));
+        pickerMarker.on("dragend", (e) => {
+          const pos = e.target.getLatLng();
+          setPickerCoords(pos.lat, pos.lng, false);
+        });
+      } else {
+        setPickerCoords(lat, lng, true);
+      }
+      setTimeout(() => pickerMap.invalidateSize(), 150);
+    }
+
+    function setPickerCoords(lat, lng, recenter = true) {
+      const fixedLat = Number(lat).toFixed(6);
+      const fixedLng = Number(lng).toFixed(6);
+      latInput.value = fixedLat;
+      lngInput.value = fixedLng;
+      if (pickerMarker && pickerMap) {
+        pickerMarker.setLatLng([Number(fixedLat), Number(fixedLng)]);
+        if (recenter) pickerMap.setView([Number(fixedLat), Number(fixedLng)], 16);
+      }
+    }
+
+    function renderReports() {
+      updateStatsAndCharts();
+      const filtered = getFilteredReports();
+      renderOverviewMarkers(filtered);
+
+      reportListEl.innerHTML = "";
+      if (!filtered.length) {
+        emptyStateEl.classList.remove("hidden");
+        return;
+      }
+      emptyStateEl.classList.add("hidden");
+
+      filtered.forEach((item, idx) => {
+        const card = document.createElement("article");
+        card.className = "glass-card anim-rise pressable cursor-pointer rounded-3xl p-5 flex flex-col justify-between gap-4";
+        card.style.animationDelay = `${Math.min(idx * 50, 280)}ms`;
+        card.onclick = () => openDetail(item.id);
+
+        const timeline = Array.isArray(item.timeline) ? item.timeline : [];
+        const latestStep = timeline[timeline.length - 1];
+        const coordText = item.coords && item.coords.lat
+          ? `${Number(item.coords.lat).toFixed(4)}, ${Number(item.coords.lng).toFixed(4)}`
+          : "-";
+
+        card.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-semibold text-emerald-300 bg-emerald-400/10 border border-emerald-400/20 px-2.5 py-1 rounded-lg">${escapeHtml(item.id)} • ${escapeHtml(item.category)}</span>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${badgeStyle(item.status)}">${escapeHtml(item.status)}</span>
+            </div>
+            <h3 class="text-base font-bold text-white leading-snug">${escapeHtml(item.title)}</h3>
+            <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${escapeHtml(item.description)}</p>
+            ${isValidPhoto(item.photo) ? `<img src="${escapeHtml(item.photo)}" alt="Foto aduan" class="w-full h-36 object-cover rounded-2xl border border-white/10" />` : ""}
+            ${latestStep ? `
+              <div class="px-3 py-2 rounded-2xl bg-slate-950/65 border border-white/[0.06] text-[11px] text-slate-300">
+                <span class="font-semibold text-emerald-300">Timeline:</span> ${escapeHtml(latestStep.note)}
+              </div>
+            ` : ""}
+          </div>
+          <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span class="truncate font-mono">📍 ${escapeHtml(item.location)} · ${coordText}</span>
+            <span class="shrink-0">${escapeHtml(item.createdAt)}</span>
+          </div>
+        `;
+        reportListEl.appendChild(card);
+      });
+    }
+
+    function renderTimelineHtml(timeline = []) {
+      const list = Array.isArray(timeline) ? timeline : [];
+      if (!list.length) {
+        return `<p class="text-xs text-slate-400">Belum ada catatan riwayat progres.</p>`;
+      }
+      return `
+        <ol class="relative border-s border-emerald-400/30 ms-2.5 space-y-4 py-1">
+          ${list.map((step, i) => `
+            <li class="anim-rise ms-5" style="animation-delay: ${i * 55}ms;">
+              <span class="absolute -start-2 mt-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-400 ring-4 ring-emerald-400/15"></span>
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="text-xs font-bold text-white">${escapeHtml(step.status)}</span>
+                <span class="font-mono text-[10px] text-slate-400">${escapeHtml(step.time)}</span>
+              </div>
+              <div class="text-[11px] font-semibold text-emerald-300 mt-0.5">${escapeHtml(step.actor)}</div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">${escapeHtml(step.note)}</p>
+            </li>
+          `).join("")}
+        </ol>
+      `;
+    }
+
+    function openDetail(id) {
+      const item = reports.find(r => r.id === id);
+      if (!item) return;
+
+      const lat = Number(item.coords?.lat ?? DEFAULT_COORDS.lat);
+      const lng = Number(item.coords?.lng ?? DEFAULT_COORDS.lng);
+      const gmapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+      detailContent.innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
+          <div>
+            <span class="font-mono text-xs font-bold text-emerald-300">${escapeHtml(item.id)} • ${escapeHtml(item.category)}</span>
+            <h3 class="text-lg font-extrabold text-white mt-0.5">${escapeHtml(item.title)}</h3>
+          </div>
+          <button onclick="closeDetail()" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">✕</button>
+        </div>
+        <div class="mt-4 space-y-4 text-sm">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full border font-semibold ${badgeStyle(item.status)}">${escapeHtml(item.status)}</span>
+            <span class="text-slate-300">📍 ${escapeHtml(item.location)}</span>
+            <span class="text-slate-500">• ${escapeHtml(item.createdAt)}</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">${escapeHtml(item.description)}</p>
+          ${item.photo ? `<img src="${escapeHtml(item.photo)}" alt="Foto bukti" class="w-full max-h-60 object-cover rounded-2xl border border-white/10" />` : ""}
+          <div class="text-xs text-slate-400">
+            Pelapor: <strong class="text-slate-200">${escapeHtml(item.reporter || "Warga anonim")}</strong>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-mono text-emerald-300">${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
+              <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="font-bold text-cyan-300 hover:underline">Buka Maps ↗</a>
+            </div>
+            <div id="detailMap" class="obsidian-map-tiles w-full h-44 rounded-xl overflow-hidden border border-white/10"></div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-400/[0.05] border border-emerald-400/15 space-y-2.5">
+            <div class="text-xs font-bold text-emerald-300">Riwayat Timeline Penanganan</div>
+            ${renderTimelineHtml(item.timeline)}
+          </div>
+        </div>
+      `;
+
+      detailModal.classList.remove("hidden");
+      detailModal.classList.add("flex");
+
+      if (window.L) {
+        if (detailMap) { detailMap.remove(); detailMap = null; }
+        setTimeout(() => {
+          detailMap = L.map("detailMap").setView([lat, lng], 16);
+          L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(detailMap);
+          L.marker([lat, lng], { icon: createPulseIcon(item.status) }).addTo(detailMap).bindPopup(escapeHtml(item.location));
+          detailMap.invalidateSize();
+        }, 120);
+      }
+    }
+
+    function closeDetail() {
+      detailModal.classList.add("hidden");
+      detailModal.classList.remove("flex");
+      if (detailMap) { detailMap.remove(); detailMap = null; }
+    }
+
+    window.openDetail = openDetail;
+    window.closeDetail = closeDetail;
+
+    function openForm() {
+      formModal.classList.remove("hidden");
+      formModal.classList.add("flex");
+      initPickerMap();
+    }
+    function closeForm() {
+      formModal.classList.add("hidden");
+      formModal.classList.remove("flex");
+    }
+
+    document.getElementById("openFormBtnDesktop").onclick = openForm;
+    document.getElementById("openFormBtnMobile").onclick = openForm;
+    document.getElementById("closeFormBtn").onclick = closeForm;
+
+	const gpsBtn = document.getElementById("gpsBtn");
+	const defaultGpsLabel = gpsBtn.textContent.trim();
+
+	gpsBtn.onclick = () => {
+	  if (!navigator.geolocation) {
+		showToast("Perangkat tidak mendukung GPS.");
+		return;
+	  }
+	  gpsBtn.disabled = true;
+	  gpsBtn.textContent = "⏳ Mendeteksi GPS...";
+	  showToast("Mendeteksi koordinat GPS...", 8000);
+
+	  navigator.geolocation.getCurrentPosition(
+		(pos) => {
+		  setPickerCoords(pos.coords.latitude, pos.coords.longitude, true);
+		  gpsBtn.disabled = false;
+		  gpsBtn.textContent = defaultGpsLabel;
+		  showToast("Koordinat GPS diperbarui.");
+		},
+		() => {
+		  gpsBtn.disabled = false;
+		  gpsBtn.textContent = defaultGpsLabel;
+		  showToast("GPS gagal. Tap pin di peta secara manual.");
+		},
+		{ enableHighAccuracy: true, timeout: 8000 }
+	  );
+	};
+
+    [latInput, lngInput].forEach(el => {
+      el.addEventListener("change", () => {
+        const lat = parseFloat(latInput.value);
+        const lng = parseFloat(lngInput.value);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) setPickerCoords(lat, lng, true);
+      });
+    });
+
+    // Kompres foto agar muat di Google Sheets (maks ~200 KB base64)
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      uploadedPhotoDataUrl = "";
+      photoPreview.classList.add("hidden");
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          const maxDim = 600;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+
+          let quality = 0.75;
+          let dataUrl = canvas.toDataURL("image/jpeg", quality);
+          while (dataUrl.length * 0.75 > MAX_PHOTO_BYTES && quality > 0.3) {
+            quality -= 0.1;
+            dataUrl = canvas.toDataURL("image/jpeg", quality);
+          }
+          uploadedPhotoDataUrl = dataUrl;
+          photoPreview.src = dataUrl;
+          photoPreview.classList.remove("hidden");
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const reportForm = document.getElementById("reportForm");
+	const submitReportBtn = document.getElementById("submitReportBtn");
+	const defaultSubmitHtml = submitReportBtn.innerHTML;
+
+	function setFormSubmitting(isSubmitting, label = "Mengirim laporan...") {
+	  submitReportBtn.disabled = isSubmitting;
+	  reportForm.querySelectorAll("input, select, textarea, button").forEach(el => {
+		if (el.id !== "closeFormBtn") el.disabled = isSubmitting;
+	  });
+	  submitReportBtn.innerHTML = isSubmitting
+		? `<span class="inline-flex items-center justify-center gap-2">
+			 <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+			   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+			   <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+			 </svg>
+			 <span>${escapeHtml(label)}</span>
+		   </span>`
+		: defaultSubmitHtml;
+	}
+
+	reportForm.addEventListener("submit", async (e) => {
+	  e.preventDefault();
+	  const reporterName = document.getElementById("reporterInput").value.trim() || "Warga anonim";
+	  const lat = parseFloat(latInput.value) || DEFAULT_COORDS.lat;
+	  const lng = parseFloat(lngInput.value) || DEFAULT_COORDS.lng;
+
+	  const newReport = {
+		id: "LDS-" + Math.floor(1050 + Math.random() * 8900),
+		title: document.getElementById("titleInput").value.trim(),
+		category: document.getElementById("categoryInput").value,
+		location: document.getElementById("locationInput").value.trim(),
+		coords: { lat, lng },
+		reporter: reporterName,
+		status: "Menunggu",
+		createdAt: "Baru saja",
+		description: document.getElementById("descInput").value.trim(),
+		photo: uploadedPhotoDataUrl,
+		timeline: [{
+		  status: "Menunggu",
+		  actor: reporterName,
+		  time: formatNowLabel(),
+		  note: `Aduan dikirim pada koordinat ${lat.toFixed(5)}, ${lng.toFixed(5)}.`
+		}]
+	  };
+
+	  setFormSubmitting(true, "Mengirim data aduan...");
+	  showToast("Sedang menyimpan aduan ke server...");
+
+	  try {
+		const res = await apiPost({ action: "addReport", report: newReport });
+		if (res && res.success) {
+		  setFormSubmitting(true, "Memperbarui daftar aduan...");
+		  e.target.reset();
+		  latInput.value = DEFAULT_COORDS.lat;
+		  lngInput.value = DEFAULT_COORDS.lng;
+		  uploadedPhotoDataUrl = "";
+		  photoPreview.classList.add("hidden");
+		  closeForm();
+		  await loadReportsFromServer();
+		  showToast("Aduan berhasil dikirim!");
+		} else {
+		  showToast("Gagal mengirim: " + (res?.message || "unknown"));
+		}
+	  } catch (err) {
+		showToast("Koneksi gagal: " + err.message);
+	  } finally {
+		setFormSubmitting(false);
+	  }
+	});
+
+    document.querySelectorAll(".status-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeStatus = btn.dataset.status;
+        document.querySelectorAll(".status-pill").forEach(b => {
+          const active = b.dataset.status === activeStatus;
+          b.className = active
+            ? "status-pill pressable px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-400 text-slate-950 whitespace-nowrap"
+            : "status-pill pressable px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.04] text-slate-300 border border-white/10 hover:bg-white/[0.08] whitespace-nowrap";
+        });
+        renderReports();
+      });
+    });
+
+    document.getElementById("navFeedBtn").onclick = () => {
+      activeStatus = "ALL";
+      categoryFilter.value = "ALL";
+      renderReports();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    document.getElementById("navDoneBtn").onclick = () => {
+      activeStatus = "Selesai";
+      renderReports();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+	
+	function isValidPhoto(photo) {
+	  if (typeof photo !== "string") return false;
+	  const val = photo.trim();
+	  if (!val) return false;
+	  return (
+		(val.startsWith("data:image/") && val.length > 100) ||
+		val.startsWith("https://") ||
+		val.startsWith("http://")
+	  );
+	}
+
+    searchInput.addEventListener("input", renderReports);
+    categoryFilter.addEventListener("change", renderReports);
+
+    [formModal, detailModal].forEach(modal => {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) { closeForm(); closeDetail(); }
+      });
+    });
+
+    // START
+    loadReportsFromServer();
+  </script>
+<script>
+//const CHAT_API_URL = API_URL; // Ganti ke URL Apps Script chatAI jika berbeda dari api.js
+
+const CHAT_API_URL = 'https://script.google.com/macros/s/AKfycbxirvmiS8VchvTQh5G8Y5WkUZX5jbVKLIbh26OjhaMqXBRlFCLNa9ITOoIWiIYKydcfQw/exec';
+
+const CHAT_CLIENT_TOKEN = "KANDARA-XGIRI-2026-xyz";
+
+const chatToggleBtn = document.getElementById("chatToggleBtn");
+const chatWidget = document.getElementById("chatWidget");
+const chatCloseBtn = document.getElementById("chatCloseBtn");
+const chatMessages = document.getElementById("chatMessages");
+const chatQuickReplies = document.getElementById("chatQuickReplies");
+const chatForm = document.getElementById("chatForm");
+const chatPromptInput = document.getElementById("chatPromptInput");
+const chatSendBtn = document.getElementById("chatSendBtn");
+
+function toggleChatWidget(forceOpen = null) {
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : chatWidget.classList.contains("hidden");
+  chatWidget.classList.toggle("hidden", !shouldOpen);
+  chatToggleBtn.classList.toggle("hidden", shouldOpen);
+  if (shouldOpen) {
+    setTimeout(() => chatPromptInput.focus(), 120);
+  }
+}
+
+chatToggleBtn.addEventListener("click", () => toggleChatWidget(true));
+chatCloseBtn.addEventListener("click", () => toggleChatWidget(false));
+
+function appendChatBubble(text, sender = "bot") {
+  const wrap = document.createElement("div");
+  const isUser = sender === "user";
+  wrap.className = isUser
+    ? "max-w-[85%] self-end ml-auto px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 font-medium"
+    : "max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white/[0.06] border border-white/10 text-slate-200";
+  wrap.innerHTML = isUser ? escapeHtml(text) : escapeHtml(text).replace(/\n/g, "<br>");
+  chatMessages.appendChild(wrap);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return wrap;
+}
+
+async function sendChatPrompt(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) return;
+
+  appendChatBubble(text, "user");
+  chatPromptInput.value = "";
+  chatQuickReplies.classList.add("hidden");
+  chatSendBtn.disabled = true;
+
+  const typingBubble = appendChatBubble("Sedang mengetik...", "bot");
+  typingBubble.classList.add("text-slate-400", "italic");
+
+  try {
+    const res = await fetch(CHAT_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "chatAI",
+        clientToken: CHAT_CLIENT_TOKEN,
+        message: text
+      }),
+      redirect: "follow"
+    });
+    const result = await res.json();
+    typingBubble.remove();
+
+    if (result && result.success && result.reply) {
+      appendChatBubble(String(result.reply), "bot");
+    } else {
+      appendChatBubble("Maaf, asisten sedang tidak dapat merespons saat ini.", "bot");
+    }
+  } catch (err) {
+    typingBubble.remove();
+    appendChatBubble("Koneksi terputus saat menghubungi asisten.", "bot");
+  } finally {
+    chatSendBtn.disabled = false;
+    chatPromptInput.focus();
+  }
+}
+
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  sendChatPrompt(chatPromptInput.value);
+});
+
+document.querySelectorAll(".chat-q").forEach(btn => {
+  btn.addEventListener("click", () => sendChatPrompt(btn.dataset.q));
+});
+
+function buildLiveReportSummary() {
+  const total = reports.length;
+  const menunggu = reports.filter(r => r.status === "Menunggu").length;
+  const diproses = reports.filter(r => r.status === "Diproses").length;
+  const selesai = reports.filter(r => r.status === "Selesai").length;
+
+  const byCat = CATEGORIES.map(cat => {
+    const count = reports.filter(r => r.category === cat).length;
+    return `${cat}: ${count}`;
+  }).join(", ");
+
+  const recent = reports.slice(0, 5).map(r =>
+    `- [${r.id}] ${r.title} (${r.category}, ${r.status}, lokasi: ${r.location})`
+  ).join("\n");
+
+  return [
+    `Total aduan: ${total} (Menunggu: ${menunggu}, Diproses: ${diproses}, Selesai: ${selesai}).`,
+    `Per kategori: ${byCat}.`,
+    recent ? `Aduan terbaru:\n${recent}` : "Belum ada data aduan."
+  ].join("\n");
+}
+
+</script>
+  
+</body>
+</html>
